@@ -31,9 +31,7 @@ export default function ProductDetails() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <Link href="/products">
-              <BreadcrumbLink>Products</BreadcrumbLink>
-            </Link>
+            <BreadcrumbLink href="/products">Products</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>

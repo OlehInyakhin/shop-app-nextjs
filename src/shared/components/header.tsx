@@ -1,4 +1,5 @@
 'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
@@ -180,7 +181,7 @@ export function Header() {
               variant="ghost"
             >
               <Link href="/cart">
-                <CartIcon className="fill-current " />
+                <CartIcon className="fill-current" />
               </Link>
             </Button>
           </div>
