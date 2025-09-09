@@ -4,12 +4,12 @@ import { ShopQueryKeys, getProductDetails } from '@/api/products';
 import ProductDetails from '@/shared/components/product-details';
 
 type ProductSingleProps = {
-  params: Promise<{ id: string }>;
+  params: { id: string };
 };
 
 export default async function ProductSingle({ params }: ProductSingleProps) {
   const queryClient = new QueryClient();
-  const { id } = await params;
+  const { id } = params;
 
   await queryClient.fetchQuery({
     queryKey: [ShopQueryKeys.useGetProductDetails],
