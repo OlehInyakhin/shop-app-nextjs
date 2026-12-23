@@ -105,14 +105,54 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 | --- | ----------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Dev store (`nextjs-headless-store-bgs2ipvn`, plan Plus dev) | ✅     | —                                                                                                                                 |
 | 2   | Storefront API доступ (публічний токен)                     | ✅     | працює з `2026-10`                                                                                                                |
-| 3   | Авторизація CLI для Admin API (`shopify store execute`)     | ❌     | `shopify store auth` (див. README) — інтерактивно, робить власник                                                                 |
+| 3   | Авторизація CLI для Admin API (`shopify store execute`)     | ⚠️     | працює з 11 скоупами; для metaobjects, inventory і discounts потрібна повторна `shopify store auth` (повний список у README)      |
 | 4   | Headless channel: **приватний** токен (`shpat_…`)           | ✅     | Admin → Sales channels → Headless → storefront → Private access token                                                             |
 | 5   | Товари опубліковані в Headless channel                      | ✅     | 15 товарів приходять через Storefront API                                                                                         |
-| 6   | Контент під дизайн (товари, колекції, зображення)           | ❌     | зараз дефолтні сноуборди; колекція `frontpage` порожня                                                                            |
+| 6   | Контент під дизайн (товари, колекції, зображення)           | ❌     | ніша обрана (кава + кераміка, розділ 4.1); сноуборди видалити, каталог залити через CLI                                           |
 | 7   | Меню `main-menu` / footer                                   | ⚠️     | є `main-menu` з посиланнями на `*.myshopify.com`; треба мапити на локальні роути                                                  |
 | 8   | Dev Dashboard app для webhooks                              | ❌     | legacy custom apps в адмінці з 01.01.2026 створити не можна; app через Dev Dashboard + `shopify.app.toml` з webhook subscriptions |
 | 9   | Ринки US/CA, валюти USD/CAD                                 | ✅     | враховуємо у фазі Markets                                                                                                         |
 | 10  | Customer Accounts (new)                                     | —      | повна версія                                                                                                                      |
+| 11  | Застосунок Shopify Bundles                                  | ❌     | безкоштовний, ставиться в адмінці; потрібен для фіксованих бандлів                                                                |
+
+## 4.1. Каталог і контент
+
+**Ніша:** specialty coffee + кераміка (рішення 2026-12-23). Обрано з огляду на фото: варіанти кави (вага × помел) не змінюють картинку, а глазурі кераміки перефарбовуються з одного packshot-а для swatches.
+
+**Моделювання даних:**
+
+| Шар          | Що там                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Нативні поля | товари, варіанти, опції зі swatches, колекції, зображення, ціни, SEO-поля                  |
+| Metafields   | кава: походження, обсмаження, смакові ноти, висота; кераміка: об'єм, матеріал, посудомийка |
+| Metaobjects  | секції головної (hero, промо, історії), `gift_tier`                                        |
+| Navigation   | header / footer menu                                                                       |
+| Код          | тільки структура й UI, без хардкоду текстів і картинок                                     |
+
+**Асортимент (чернетка):**
+
+- Кава: 6–8 сортів, варіанти «вага × помел» (250 г / 1 кг × зерно / еспресо / фільтр)
+- Кераміка: 6–8 позицій (чашки, філіжанки, тарілки, dripper), варіант «глазур» зі swatches
+- Сувеніри-подарунки: 3–4 товари під тири
+- Колекції: Coffee, Ceramics, Brewing gear, Bestsellers, Gifts (прихована)
+- Тестові стани: compare-at ціни, частина варіантів sold-out
+- Фото: Unsplash / Pexels / Burst (безкоштовні, комерційне використання дозволене), прогалини — генерація
+
+**Подарунки за тирами** (фаза 5):
+
+- Тири за замовчуванням: $40 — листівки, $75 — шопер, $120 — мініфіліжанка
+- Безкоштовність гарантує Shopify, не фронт: автоматична знижка Buy X Get Y («покупка від $X» → подарунок −100%)
+- Подарункові товари мають реальну ціну й тег `gift`, опубліковані в Headless, приховані з колекцій і пошуку
+- Metaobject `gift_tier` (поріг, товар, текст) → прогрес-бар і автододавання/видалення gift-лінії в корзині
+- Перевірити: чи входить ціна подарунка в поріг знижки
+
+**Бандли:**
+
+| Тип              | Приклад                                           | Механізм                                                                                          | Коли                             |
+| ---------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Фіксований набір | Pour-over starter: dripper + 2 чашки + 250 г кави | Shopify Bundles: варіант з `components`, у корзині `ComponentizableCartLine.lineComponents`       | дані з каталогом, UI у фазах 4–5 |
+| Mix & match      | «Збери бокс»: 3 сорти −15%                        | UI в Next + автоматична знижка; злиття в одну лінію — Cart Transform function (Dev Dashboard app) | повна версія                     |
+| Add-ons          | подарункова упаковка, листівка з текстом          | дочірня лінія через `parentRelationship`                                                          | повна версія                     |
 
 ## 5. Роадмап MVP
 
@@ -157,9 +197,17 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [ ] shadcn: `Sheet`, `Dialog`, `Skeleton`, `Badge`, `Input`, `Select`
 - [ ] `loading.tsx` / skeleton-и, `not-found.tsx`, `error.tsx`, `global-error.tsx`
 
+### Фаза 1.5. Каталог у сторі (≈1 день)
+
+- [ ] Повторна `shopify store auth` з повним списком скоупів
+- [ ] Видалити демо-сноуборди (зі списком на погодження)
+- [ ] Metafield і metaobject definitions з доступом для Storefront API
+- [ ] Товари, варіанти, залишки, фото, колекції, публікація в Headless, меню
+- [ ] Подарункові товари, фіксований бандл (після встановлення Shopify Bundles)
+
 ### Фаза 3. Головна і колекції (≈2 дні)
 
-- [ ] Home: hero, featured collections, featured products (дані зі Shopify, без хардкоду зображень)
+- [ ] Home із секцій на metaobjects: hero, featured collections, featured products (без хардкоду зображень)
 - [ ] `collections/[handle]`: skill `hydrogen-collection-browser` (сортування, фільтри у URL, пагінація)
 - [ ] `ProductCard` (ціна, compare-at, sold out), `ProductGrid`, empty states
 - [ ] `generateStaticParams` для топ-колекцій
@@ -170,6 +218,8 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [ ] Галерея на `next/image` з Shopify CDN (`remotePatterns`)
 - [ ] Ціна, compare-at, наявність; `Add to cart` заблоковано для недоступного варіанта
 - [ ] Gift card / selling plans: коректна поведінка (без підписок у MVP)
+- [ ] Metafields на PDP (походження, смакові ноти, об'єм тощо)
+- [ ] Фіксований бандл: склад набору на PDP
 
 ### Фаза 5. Корзина і checkout (≈2 дні)
 
@@ -178,6 +228,8 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [ ] Skill `hydrogen-cart-drawer`: drawer у layout, a11y (focus trap, `aria-live`)
 - [ ] Додавання, зміна кількості, видалення, discount code
 - [ ] Перехід на `cart.checkoutUrl`
+- [ ] Подарунки за тирами: прогрес-бар, автододавання/видалення gift-лінії, бейдж «Gift» (розділ 4.1)
+- [ ] Бандл у корзині: розкриття `lineComponents`
 
 ### Фаза 6. Runtime scripts і аналітика (≈0.5 дня)
 
@@ -216,7 +268,9 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 | Markets       | US/CA, валюти, локалі (`/en-ca`), перемикач країни                               | `hydrogen-markets`                               |
 | Checkout UX   | Shop Pay / accelerated checkout на PDP і в корзині                               | `hydrogen-shop-pay`                              |
 | Корзина+      | нотатки, атрибути, upsell (`productRecommendations`), free shipping bar          | `hydrogen-cart-metafields`                       |
-| Контент       | CMS-секції home через metaobjects, draft mode preview                            | Storefront API metaobjects, Next `draftMode`     |
+| Бандли+       | mix & match бокси, add-ons (упаковка, листівка)                                  | Cart Transform function, `parentRelationship`    |
+| Підписки      | кава за підпискою (selling plans)                                                | Shopify Subscriptions app                        |
+| Контент       | metaobjects для інших сторінок, draft mode preview                               | Storefront API metaobjects, Next `draftMode`     |
 | Engagement    | wishlist, reviews (через app), back-in-stock                                     | сторонні apps / metafields                       |
 | Observability | Sentry / OpenTelemetry через `instrumentation.ts`, логування помилок Shopify     | —                                                |
 | Performance   | `experimental.turbopackRustReactCompiler`, partial prefetching, view transitions | Next 16.5                                        |
@@ -225,9 +279,9 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 
 ## 7. Відкриті питання
 
-1. **Контент vs дизайн.** Макет — меблевий магазин, а в сторі дефолтні сноуборди. Варіанти: (а) наповнити стор меблями під макет, (б) зробити нейтральний дизайн під поточні дані, (в) новий макет. Від цього залежать фази 2–3.
-2. **Figma.** Є посилання на desktop + mobile макети? Зараз у `public/figma/home/` лише експортовані зображення головної.
-3. **Мова/ринок.** Стор EN, US/CA, а старий UI був російською. Підтвердити EN як основну мову.
+1. **Дизайн.** Варіанти: A — Vercel Shop (MIT), B — Blazity Enterprise Commerce (MIT), C — власна editorial-мова на структурі Vercel Shop (рекомендовано), D — старий макет Funiro (ліцензія невідома, не під нішу).
+2. ~~Контент vs дизайн~~ — вирішено: міняємо асортимент (розділ 4.1).
+3. Мова/ринок: EN, US/CA (UI вже англійською).
 4. **Webhook-и.** Хто створює app у Dev Dashboard (потрібен доступ до організації `oleg.inyakhin.dev`).
 
 ## 8. Ризики
