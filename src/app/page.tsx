@@ -1,11 +1,11 @@
+import { getStandardRoute } from "@shopify/hydrogen";
 import Image from "next/image";
 import Link from "next/link";
 
 import { ProductGrid } from "@/components/product/product-grid";
-import {
-  getFeaturedCollections,
-  getFeaturedProducts,
-} from "@/lib/shopify/storefront";
+import { getFeaturedCollections } from "@/lib/catalog/collections";
+import { getFeaturedProducts } from "@/lib/catalog/products";
+import { routeTemplates } from "@/lib/route-templates";
 
 const rangeImages = [
   "/figma/home/range-dining.png",
@@ -53,20 +53,17 @@ const shareImages = [
 ];
 
 export default async function Home() {
-  const [collectionsResult, productsResult] = await Promise.allSettled([
+  const [collections, products] = await Promise.all([
     getFeaturedCollections(3),
     getFeaturedProducts(8),
   ]);
-
-  const collections =
-    collectionsResult.status === "fulfilled" ? collectionsResult.value : [];
-  const products =
-    productsResult.status === "fulfilled" ? productsResult.value : [];
   const rangeCards = rangeImages.map((image, index) => ({
     image,
     title: collections[index]?.title || ["Dining", "Living", "Bedroom"][index],
     href: collections[index]
-      ? `/collections/${collections[index].handle}`
+      ? getStandardRoute(routeTemplates, "collection", {
+          collectionHandle: collections[index].handle,
+        })
       : "/",
   }));
 
@@ -146,8 +143,8 @@ export default async function Home() {
           <div className="mt-8">
             <ProductGrid
               products={products}
-              emptyTitle="Товары пока не загрузились"
-              emptyDescription="Shopify API вернул пустой результат или сейчас недоступен."
+              emptyTitle="No products yet"
+              emptyDescription="Products will appear here once they are published to the storefront."
             />
           </div>
 

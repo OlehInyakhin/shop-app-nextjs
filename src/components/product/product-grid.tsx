@@ -1,17 +1,17 @@
 import { ProductCard } from "@/components/product/product-card";
 import { EmptyState } from "@/components/shared/empty-state";
-import type { ProductCard as ProductCardType } from "@/lib/shopify/types";
+import type { ProductCardData } from "@/lib/catalog/fragments";
 
 interface ProductGridProps {
-  products: ProductCardType[];
+  products: ProductCardData[];
   emptyTitle?: string;
   emptyDescription?: string;
 }
 
 export function ProductGrid({
   products,
-  emptyTitle = "Товары не найдены",
-  emptyDescription = "В этой выборке пока нет товаров. Добавьте продукты в Shopify и обновите storefront.",
+  emptyTitle = "No products found",
+  emptyDescription = "There are no products here yet.",
 }: ProductGridProps) {
   if (products.length === 0) {
     return <EmptyState title={emptyTitle} description={emptyDescription} />;

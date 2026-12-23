@@ -1,4 +1,7 @@
 .next
 node_modules
 package-lock.json
-src/lib/shopify/generated
+.claude/skills
+.agents/skills
+storefront-graphql-env.d.ts
+customer-account-graphql-env.d.ts

@@ -3,37 +3,24 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductGrid } from "@/components/product/product-grid";
-import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { getCollectionByHandle } from "@/lib/shopify/storefront";
+import { getCollection } from "@/lib/catalog/collections";
 
 export async function generateMetadata(
   props: PageProps<"/collections/[handle]">,
 ): Promise<Metadata> {
   const { handle } = await props.params;
+  const collection = await getCollection(handle);
 
-  try {
-    const collection = await getCollectionByHandle(handle);
+  if (!collection) return { title: "Collection not found" };
 
-    if (!collection) {
-      return {
-        title: "Коллекция не найдена",
-      };
-    }
-
-    return {
-      title: collection.title,
-      description:
-        collection.description || `Коллекция ${collection.title} в storefront.`,
-    };
-  } catch {
-    return {
-      title: "Коллекция",
-    };
-  }
+  return {
+    title: collection.title,
+    description: collection.description || undefined,
+  };
 }
 
-export default async function CollectionPage(
+export default function CollectionPage(
   props: PageProps<"/collections/[handle]">,
 ) {
   return (
@@ -41,7 +28,7 @@ export default async function CollectionPage(
       <Suspense
         fallback={
           <div className="text-muted-foreground text-sm">
-            Загрузка коллекции...
+            Loading collection…
           </div>
         }
       >
@@ -55,41 +42,24 @@ async function CollectionContent({
   params,
 }: Pick<PageProps<"/collections/[handle]">, "params">) {
   const { handle } = await params;
+  const collection = await getCollection(handle);
 
-  let collection = null;
-
-  try {
-    collection = await getCollectionByHandle(handle);
-  } catch {
-    collection = null;
-  }
-
-  if (!collection) {
-    notFound();
-  }
+  if (!collection) notFound();
 
   return (
     <>
       <SectionHeading
-        eyebrow="Коллекция"
+        eyebrow="Collection"
         title={collection.title}
-        description={
-          collection.description || "Подборка товаров из Shopify storefront."
-        }
+        description={collection.description}
       />
-
-      {collection.products.length > 0 ? (
-        <div className="mt-10">
-          <ProductGrid products={collection.products} />
-        </div>
-      ) : (
-        <div className="mt-10">
-          <EmptyState
-            title="В коллекции пока нет товаров"
-            description="Добавьте товары в эту коллекцию в Shopify, и они появятся здесь после обновления данных."
-          />
-        </div>
-      )}
+      <div className="mt-10">
+        <ProductGrid
+          products={collection.products.nodes}
+          emptyTitle="This collection is empty"
+          emptyDescription="Products added to this collection in Shopify will appear here."
+        />
+      </div>
     </>
   );
 }

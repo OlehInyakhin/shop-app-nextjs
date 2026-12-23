@@ -8,16 +8,22 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 
 - Dev store: `nextjs-headless-store-bgs2ipvn.myshopify.com` (admin: `https://admin.shopify.com/store/nextjs-headless-store-bgs2ipvn`), shop ID `80046325909`.
 - Markets: US, CA. Currencies: USD, CAD. Language: EN. Storefront password-protected (dev store).
-- Storefront API version: `2026-10`. Shopify drops versions after ~12 months: check the `x-shopify-api-version` response header when bumping.
+- Storefront API version: `2026-10`, pinned by the installed `@shopify/hydrogen` (2026.10.x). Shopify drops versions after ~12 months: upgrading Hydrogen is how the API version moves.
 - Content is still the default dev-store snowboards; the homepage design is a furniture store (open question in `dev-plan.md`).
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
 - Legacy custom apps can no longer be created in the admin (since 2026-01-01). Webhooks go through a Dev Dashboard app.
 
 ## Stack and decisions
 
-- Next.js 16.5 App Router with `cacheComponents: true` and `reactCompiler: true`. Middleware is `src/proxy.ts` (exported `proxy`), not `middleware.ts`.
-- Shopify data layer: **migrating to `@shopify/hydrogen` 2026.10** (framework-agnostic SDK; phase 1 of `dev-plan.md`). Until then the old layer in `src/lib/shopify/` (`@shopify/storefront-api-client` + codegen) is live; do not extend it, it will be deleted.
-- After Hydrogen setup, its agent skills live in `.claude/skills/hydrogen-*`. Use them (they match the installed version) over memory or older blog posts; run `npx @shopify/hydrogen skills sync` after every Hydrogen upgrade.
+- Next.js 16.5 App Router with `cacheComponents: true`, `partialPrefetching: true` and `reactCompiler: true`. Bundled docs live in `node_modules/next/dist/docs/app/`. Middleware is `src/proxy.ts` (exported `proxy`), not `middleware.ts`.
+- Shopify data layer: `@shopify/hydrogen` 2026.10 (framework-agnostic SDK). Typed `gql()` queries, no codegen. Layout:
+  - `src/lib/storefront-client.ts`: client factories (also imported by `proxy.ts`, so not `server-only`).
+  - `src/lib/storefront-static.ts`: `private_no_buyer_context` client for every catalog read.
+  - `src/lib/storefront.ts`: request-scoped `private` client (buyer IP from `x-forwarded-for`) for cart and other personalized data only; it calls `headers()`, so it makes the caller dynamic.
+  - `src/lib/catalog/*`: cached catalog reads. Throw on GraphQL `errors` (`assertNoGraphQLErrors`), return `null` only when the resource is missing.
+  - `src/proxy.ts`: `handleShopifyRoutes` with cart handlers. `src/app/not-found.tsx`: `handleShopifyRedirects`.
+  - Links to products/collections via `getStandardRoute(routeTemplates, ...)`, prices via `formatPrice` in `src/lib/money.ts`.
+- Hydrogen agent skills live in `.claude/skills/hydrogen-*` (mirrored in `.agents/skills` for other agents). Use them over memory or blog posts: they match the installed version. Never edit or reformat them (they are in `.prettierignore`); after a Hydrogen upgrade run `npm run skills:sync`. On Windows the sync can fail with `EPERM` while the IDE holds a lock: rerun it. `npx @shopify/hydrogen setup` fails on Windows (`spawn npm ENOENT`): install with npm and sync instead.
 - UI: Tailwind v4 (tokens in `src/app/globals.css` `@theme`), shadcn/ui style `base-nova` on Base UI (`npx shadcn add <component>`), `lucide-react` icons. Images via `next/image` from `cdn.shopify.com`.
 - Cart: Hydrogen cart handlers + `CartProvider`, cart ID in a cookie. No zustand, no client-side persistence of cart data.
 
@@ -31,12 +37,13 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 
 ## Env
 
-Server-only values never go into client components or modules they import. Target names (Hydrogen canonical) are listed in `dev-plan.md`; `.env.example` holds the ones the current code reads. `.env*` is gitignored.
+Canonical Hydrogen names: `NEXT_PUBLIC_STORE_DOMAIN`, `NEXT_PUBLIC_STOREFRONT_API_TOKEN`, `PRIVATE_STOREFRONT_API_TOKEN`, `SHOP_ID`, `SHOPIFY_WEBHOOK_SECRET` (see `.env.example`). Read env only in server modules (`src/lib/env.ts`); missing required values throw. No mock.shop fallback. `.env*` is gitignored except `.env.example`.
 
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format` / `format:check`.
-- `npm run graphql-codegen`: regenerates `src/lib/shopify/generated/` (old layer only, goes away with the Hydrogen migration).
+- `npm run typecheck` also runs `hydrogen gql check --fail-on-warn`, which validates every `gql()` document against the bundled schema. Editor validation needs the workspace TypeScript version (Hydrogen ts-plugin).
+- `npm run dev` first runs `hydrogen skills check --mode=warn`.
 - Pre-commit (Husky) runs `format:check`, `lint`, `typecheck`. Run all three plus `build` before calling a phase done.
 
 ## Conventions
@@ -44,5 +51,7 @@ Server-only values never go into client components or modules they import. Targe
 - Code, comments, commit messages, UI copy: English.
 - Server Components by default; `"use client"` only for interactive leaves.
 - Async request APIs: `await params` / `await searchParams` (`PageProps<"/route">`, `LayoutProps<"/">` global helpers).
-- Missing Shopify resource → `notFound()`. GraphQL errors → log and throw (500), never render an empty page silently.
+- Missing Shopify resource → `notFound()`. GraphQL errors → throw (handled by `error.tsx`), never render an empty page silently.
+- Known gap: `notFound()` inside `<Suspense>` streams the 404 UI with HTTP 200 (+ `noindex`). Fix planned in phase 7.
+- `robots.txt` / `sitemap.xml` are excluded from the proxy matcher so they stay publicly cacheable.
 - Temporary files go to the scratchpad, not the repo.

@@ -83,19 +83,21 @@ src/
 
 Теги: `products`, `product:{handle}`, `collections`, `collection:{handle}`, `menus`. Не використовувати route segment `revalidate` і `revalidateTag` з одним аргументом (deprecated). `URLSearchParams` у `use cache` передавати рядком.
 
-### Змінні оточення (цільові, канонічні імена Hydrogen)
+### Змінні оточення
 
 ```env
 NEXT_PUBLIC_STORE_DOMAIN="nextjs-headless-store-bgs2ipvn.myshopify.com"
-NEXT_PUBLIC_STOREFRONT_API_TOKEN=""      # публічний токен (Headless channel)
-PRIVATE_STOREFRONT_API_TOKEN=""          # приватний токен, тільки сервер
-SHOP_ID="80046325909"
-PUBLIC_STOREFRONT_ID="0"                 # для analytics
-SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC)
-# Фаза "повна версія":
+NEXT_PUBLIC_STOREFRONT_API_TOKEN=""      # публічний токен (Headless channel), для браузерних фіч
+PRIVATE_STOREFRONT_API_TOKEN=""          # приватний токен, тільки сервер ✅ використовується
+SHOP_ID="80046325909"                    # ShopifyScripts (фаза 6), Customer Account
+SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC), фаза 8
+# Пізніше:
+# PUBLIC_STOREFRONT_ID="0"               # analytics, фаза 6
 # PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID=""
 # CUSTOMER_ACCOUNT_SESSION_SECRET=""
 ```
+
+Версію Storefront API задає встановлений `@shopify/hydrogen` (2026.10 → `2026-10`), окремої змінної немає.
 
 ## 4. Shopify: що потрібно для повноцінної роботи
 
@@ -123,22 +125,34 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [x] Storefront API `2025-10` → `2026-10`
 - [x] Прибрано зайве: `zustand`, `@graphql-codegen/client-preset`, стартові svg, невикористані компоненти
 - [x] Актуалізовано `dev-plan.md`, `CLAUDE.md`, `README.md`
-- [ ] Закомітити baseline (зараз весь перехід зі старого проєкту не закомічений)
-- [ ] Пункти 3, 4, 6 з розділу 4 (CLI auth, приватний токен, рішення по контенту)
+- [x] Закомітити baseline
+- [x] Приватний токен
+- [ ] Пункти 3, 6 з розділу 4 (CLI auth, рішення по контенту)
 
-### Фаза 1. Міграція на Hydrogen (≈1 день)
+### Фаза 1. Міграція на Hydrogen ✅ (2026-12-23)
 
-- [ ] `npx @shopify/hydrogen setup` (пакет + skills у `.claude/skills`), закомітити skills
-- [ ] Пройти skill `hydrogen-setup` кроки 1–2: env-імена, `lib/i18n.ts`, `lib/storefront.ts`, `lib/storefront-static.ts`, `proxy.ts`
-- [ ] TS-плагін `@shopify/hydrogen/ts-plugin`; `storefront-graphql-env.d.ts` у `.gitignore`
-- [ ] `typecheck` = `tsc --noEmit && hydrogen gql check --fail-on-warn`; `dev` = `hydrogen skills check --mode=warn && next dev`
-- [ ] Перенести catalog reads у `lib/catalog/*` з `"use cache"` + теги
-- [ ] Видалити `@shopify/storefront-api-client`, `@shopify/api-codegen-preset`, `@graphql-codegen/cli`, `.graphqlrc.ts`, `src/lib/shopify/`
+- [x] `@shopify/hydrogen` 2026.10.5 + skills у `.claude/skills` і `.agents/skills` (`npx @shopify/hydrogen setup` на Windows падає з `spawn npm ENOENT`: ставимо пакет через `npm install`, потім `npx hydrogen skills sync`)
+- [x] Env на канонічних іменах; без fallback на mock.shop (реальний стор, відсутній env = помилка)
+- [x] `lib/i18n.ts`, `lib/route-templates.ts`, `lib/storefront-client.ts` (фабрики), `lib/storefront.ts` (request-scoped `private` + buyer IP), `lib/storefront-static.ts` (`private_no_buyer_context`)
+- [x] `src/proxy.ts`: `handleShopifyRoutes` + cart handlers (`/api/cart`, `/checkout`, permalinks, `/graphiql`); `not-found.tsx` з `handleShopifyRedirects`; `robots.ts`
+- [x] TS-плагін `@shopify/hydrogen/ts-plugin`; згенеровані `*-graphql-env.d.ts` у `.gitignore`
+- [x] `typecheck` = `tsc --noEmit && hydrogen gql check --fail-on-warn`; `dev` = `hydrogen skills check --mode=warn && next dev`
+- [x] Catalog reads у `lib/catalog/*` (`gql()` + `"use cache"` + теги), ціни через `formatMoney` (`lib/money.ts`)
+- [x] Сторінки переведені на нові типи, тексти EN, `lang="en"`; помилки GraphQL більше не ковтаються
+- [x] Видалено `@shopify/storefront-api-client`, `@shopify/api-codegen-preset`, `@graphql-codegen/cli`, `.graphqlrc.ts`, `src/lib/shopify/`
+- [x] `partialPrefetching: true` (Next 16.5 вимагає явного значення разом із `cacheComponents`)
+- [x] `.gitignore` переписаний: `.env.example` тепер комітиться (раніше ігнорувався), Playwright, IDE, Claude local settings
+- [x] Smoke: `/`, колекції, PDP, `/api/cart`, `/graphiql`, `/admin` → адмінка, `/robots.txt` (public cache)
+
+Відомі обмеження на потім:
+
+- Неіснуючий handle віддає 404-UI з `noindex`, але HTTP 200: `notFound()` викликається всередині `<Suspense>` після старту стріму. Вирішувати у фазі 7.
+- `/admin` редиректить клієнтським `NEXT_REDIRECT` зі стріму, не 30x (обмеження `redirect()` у Next).
 
 ### Фаза 2. App shell і дизайн-система (≈1–2 дні)
 
 - [ ] Дизайн-токени у `globals.css` (`@theme`) з макета; шрифти через `next/font`
-- [ ] `layout.tsx` як статичний shell, `lang="en"`, metadata
+- [ ] `layout.tsx` як статичний shell, metadata
 - [ ] Header (меню з Shopify `menu(handle)` → локальні роути, кнопка корзини), Footer, mobile nav (`Sheet`)
 - [ ] shadcn: `Sheet`, `Dialog`, `Skeleton`, `Badge`, `Input`, `Select`
 - [ ] `loading.tsx` / skeleton-и, `not-found.tsx`, `error.tsx`, `global-error.tsx`
@@ -176,7 +190,7 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [ ] `generateMetadata` для home / collection / product: title, description, canonical, Open Graph
 - [ ] JSON-LD `Product`, `BreadcrumbList`, `Organization`
 - [ ] `robots.ts` (skill `hydrogen-robots-txt`), `sitemap.ts`
-- [ ] Помилки GraphQL → лог + 500; відсутній ресурс → 404
+- [ ] Помилки GraphQL → лог + 500; відсутній ресурс → справжній HTTP 404 (див. обмеження фази 1)
 
 ### Фаза 8. Revalidation і deploy (≈1 день)
 
