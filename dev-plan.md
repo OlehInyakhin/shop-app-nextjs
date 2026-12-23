@@ -1,0 +1,224 @@
+# План розробки: Next.js 16 + Shopify Headless
+
+> Актуалізовано: 2026-12-23. Поточний код — не еталон: зберігаємо каркас проєкту, data layer і UI переробляємо за цим планом.
+
+## 1. Висновки аудиту
+
+### Стан на старті
+
+| Що                                                                            | Стан                                                   | Рішення                                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------- |
+| `next` 16.5, React 19.3, `cacheComponents`, React Compiler                    | сучасно                                                | залишаємо                                                 |
+| Tailwind v4 + shadcn (`base-nova`, Base UI)                                   | сучасно                                                | залишаємо                                                 |
+| ESLint 9 flat config, Prettier, Husky                                         | працює                                                 | залишаємо, мажорні апгрейди — пізніше                     |
+| `@shopify/storefront-api-client` + `api-codegen-preset` + ручні `adapters.ts` | застаріло, багато ручного коду                         | **замінити на `@shopify/hydrogen` 2026.10**               |
+| Storefront API `2025-10`                                                      | знятий з підтримки (Shopify мовчки віддавав `2026-01`) | підняли до `2026-10`                                      |
+| Публічний Storefront-токен на сервері                                         | працює, але це клієнтський токен                       | додати **приватний** токен для серверних запитів          |
+| Корзина: серверні функції без Server Actions, `zustand` у планах              | не підключено                                          | cart handlers з Hydrogen + cookie з `cartId`, без zustand |
+| UI: дизайн меблевого магазину, тексти російською, `lang="ru"`                 | не відповідає стору (EN, USD/CAD, сноуборди)           | переробити (див. відкриті питання)                        |
+| Залишки старого проєкту (axios, react-query, `src/shared`, `src/api`)         | видалені у робочому дереві                             | закомітити видалення                                      |
+
+### З нуля чи оновлювати
+
+**Оновлюємо поточний репозиторій, але не код.** Каркас (Next 16, конфіги, Tailwind/shadcn, husky) вже актуальний, тож починати з `create-next-app` немає сенсу. Data layer (`src/lib/shopify/*`, `generated/`), сторінки й компоненти пишемо заново поверх Hydrogen. Зі старого коду беремо лише ідеї (теги кешу, межі `use cache`).
+
+### Чому `@shopify/hydrogen` 2026.10
+
+Починаючи з 2026.10, `@shopify/hydrogen` — це **framework-agnostic SDK**, а не фреймворк на Remix. Для Next.js App Router є офіційні references. Він закриває те, що ми писали руками:
+
+- типізований `gql()` + TS-плагін + `hydrogen gql check`, тож GraphQL codegen і папка `generated/` не потрібні;
+- `createStorefrontClient`: `public` / `private` / `private_no_buyer_context`, buyer IP, i18n-контекст;
+- `createCartServerHandlers` + `CartProvider` / `useSuspenseCart`: корзина з cookie, оптимістичний UI, progressive enhancement;
+- `createProductComponents`, `getSelectedProductOptions`: variant picker на `selectedOrFirstAvailableVariant` / `adjacentVariants` / `encodedVariantExistence`;
+- collection browser (фільтри/сортування у URL), predictive search, analytics із consent, markets, Customer Account API, Shop Pay, `handleShopifyRoutes` для `proxy.ts`;
+- **agent skills**: `npx @shopify/hydrogen setup` кладе їх у `.claude/skills`, і Claude Code працює за офіційними інструкціями під встановлену версію.
+
+Чого Hydrogen не дає (відповідальність застосунку): UI, `next/image`, SEO/JSON-LD, сесії Customer Account, revalidation.
+
+## 2. Стек
+
+- **Framework:** Next.js 16.5 (App Router, RSC, `cacheComponents`, `proxy.ts`, Turbopack), React 19.3 + React Compiler
+- **Shopify:** `@shopify/hydrogen` 2026.10 (Storefront API `2026-10`), Shopify CLI 5.x для Admin-операцій
+- **UI:** Tailwind CSS v4, shadcn/ui (`base-nova` на Base UI), `lucide-react`
+- **Якість:** TypeScript strict, ESLint 9, Prettier + `prettier-plugin-tailwindcss`, Husky, `hydrogen gql check`
+- **Тести:** Playwright (e2e основних сценаріїв), Hydrogen smoke test
+- **Deploy:** Vercel (preview на кожен PR)
+
+## 3. Архітектура (цільова)
+
+```text
+src/
+  proxy.ts                     # handleShopifyRoutes: cart (+ customer account пізніше), forwarded headers
+  app/
+    layout.tsx                 # статичний shell; AppShell у <Suspense>
+    app-shell.tsx              # connection() + промис корзини → Providers
+    providers.tsx              # "use client": CartProvider
+    page.tsx                   # home
+    collections/[handle]/      # collection browser
+    products/[handle]/         # PDP + variant form
+    cart/                      # /cart з progressive enhancement
+    api/revalidate/route.ts    # Shopify webhook → revalidateTag(tag, "max")
+    robots.ts, sitemap.ts
+    not-found.tsx, error.tsx, global-error.tsx
+  lib/
+    env.ts                     # валідація env, тільки server
+    i18n.ts                    # defineShopifyI18n (EN-US за замовчуванням)
+    storefront.ts              # request-scoped клієнт (cart, персоналізоване)
+    storefront-static.ts       # private_no_buyer_context для каталогу
+    catalog/                   # cached reads: "use cache" + cacheLife + cacheTag
+    cache-tags.ts
+    cart.ts                    # cart handlers / CartProvider-фабрики
+  components/
+    ui/                        # shadcn
+    layout/ product/ collection/ cart/
+```
+
+### Стратегія кешування
+
+| Дані                             | Клієнт                                | Кеш                                               | Інвалідація                            |
+| -------------------------------- | ------------------------------------- | ------------------------------------------------- | -------------------------------------- |
+| Товари, колекції, меню, сторінки | `private_no_buyer_context`            | `"use cache"` + `cacheLife("hours")` + `cacheTag` | webhook → `revalidateTag(tag, "max")`  |
+| Корзина                          | request-scoped (`private` + buyer IP) | ніколи                                            | після мутації — свіжі дані з відповіді |
+| Customer                         | request-scoped                        | ніколи                                            | —                                      |
+
+Теги: `products`, `product:{handle}`, `collections`, `collection:{handle}`, `menus`. Не використовувати route segment `revalidate` і `revalidateTag` з одним аргументом (deprecated). `URLSearchParams` у `use cache` передавати рядком.
+
+### Змінні оточення (цільові, канонічні імена Hydrogen)
+
+```env
+NEXT_PUBLIC_STORE_DOMAIN="nextjs-headless-store-bgs2ipvn.myshopify.com"
+NEXT_PUBLIC_STOREFRONT_API_TOKEN=""      # публічний токен (Headless channel)
+PRIVATE_STOREFRONT_API_TOKEN=""          # приватний токен, тільки сервер
+SHOP_ID="80046325909"
+PUBLIC_STOREFRONT_ID="0"                 # для analytics
+SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC)
+# Фаза "повна версія":
+# PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID=""
+# CUSTOMER_ACCOUNT_SESSION_SECRET=""
+```
+
+## 4. Shopify: що потрібно для повноцінної роботи
+
+| #   | Що                                                          | Статус | Як                                                                                                                                |
+| --- | ----------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Dev store (`nextjs-headless-store-bgs2ipvn`, plan Plus dev) | ✅     | —                                                                                                                                 |
+| 2   | Storefront API доступ (публічний токен)                     | ✅     | працює з `2026-10`                                                                                                                |
+| 3   | Авторизація CLI для Admin API (`shopify store execute`)     | ❌     | `shopify store auth` (див. README) — інтерактивно, робить власник                                                                 |
+| 4   | Headless channel: **приватний** токен (`shpat_…`)           | ✅     | Admin → Sales channels → Headless → storefront → Private access token                                                             |
+| 5   | Товари опубліковані в Headless channel                      | ✅     | 15 товарів приходять через Storefront API                                                                                         |
+| 6   | Контент під дизайн (товари, колекції, зображення)           | ❌     | зараз дефолтні сноуборди; колекція `frontpage` порожня                                                                            |
+| 7   | Меню `main-menu` / footer                                   | ⚠️     | є `main-menu` з посиланнями на `*.myshopify.com`; треба мапити на локальні роути                                                  |
+| 8   | Dev Dashboard app для webhooks                              | ❌     | legacy custom apps в адмінці з 01.01.2026 створити не можна; app через Dev Dashboard + `shopify.app.toml` з webhook subscriptions |
+| 9   | Ринки US/CA, валюти USD/CAD                                 | ✅     | враховуємо у фазі Markets                                                                                                         |
+| 10  | Customer Accounts (new)                                     | —      | повна версія                                                                                                                      |
+
+## 5. Роадмап MVP
+
+Кожна фаза закінчується зеленими `npm run lint`, `typecheck`, `build`.
+
+### Фаза 0. Baseline ✅ (2026-12-23)
+
+- [x] Аудит коду, пакетів, стору
+- [x] Апгрейд у межах мажорних версій (Next 16.5.3, React 19.3.1 тощо)
+- [x] Storefront API `2025-10` → `2026-10`
+- [x] Прибрано зайве: `zustand`, `@graphql-codegen/client-preset`, стартові svg, невикористані компоненти
+- [x] Актуалізовано `dev-plan.md`, `CLAUDE.md`, `README.md`
+- [ ] Закомітити baseline (зараз весь перехід зі старого проєкту не закомічений)
+- [ ] Пункти 3, 4, 6 з розділу 4 (CLI auth, приватний токен, рішення по контенту)
+
+### Фаза 1. Міграція на Hydrogen (≈1 день)
+
+- [ ] `npx @shopify/hydrogen setup` (пакет + skills у `.claude/skills`), закомітити skills
+- [ ] Пройти skill `hydrogen-setup` кроки 1–2: env-імена, `lib/i18n.ts`, `lib/storefront.ts`, `lib/storefront-static.ts`, `proxy.ts`
+- [ ] TS-плагін `@shopify/hydrogen/ts-plugin`; `storefront-graphql-env.d.ts` у `.gitignore`
+- [ ] `typecheck` = `tsc --noEmit && hydrogen gql check --fail-on-warn`; `dev` = `hydrogen skills check --mode=warn && next dev`
+- [ ] Перенести catalog reads у `lib/catalog/*` з `"use cache"` + теги
+- [ ] Видалити `@shopify/storefront-api-client`, `@shopify/api-codegen-preset`, `@graphql-codegen/cli`, `.graphqlrc.ts`, `src/lib/shopify/`
+
+### Фаза 2. App shell і дизайн-система (≈1–2 дні)
+
+- [ ] Дизайн-токени у `globals.css` (`@theme`) з макета; шрифти через `next/font`
+- [ ] `layout.tsx` як статичний shell, `lang="en"`, metadata
+- [ ] Header (меню з Shopify `menu(handle)` → локальні роути, кнопка корзини), Footer, mobile nav (`Sheet`)
+- [ ] shadcn: `Sheet`, `Dialog`, `Skeleton`, `Badge`, `Input`, `Select`
+- [ ] `loading.tsx` / skeleton-и, `not-found.tsx`, `error.tsx`, `global-error.tsx`
+
+### Фаза 3. Головна і колекції (≈2 дні)
+
+- [ ] Home: hero, featured collections, featured products (дані зі Shopify, без хардкоду зображень)
+- [ ] `collections/[handle]`: skill `hydrogen-collection-browser` (сортування, фільтри у URL, пагінація)
+- [ ] `ProductCard` (ціна, compare-at, sold out), `ProductGrid`, empty states
+- [ ] `generateStaticParams` для топ-колекцій
+
+### Фаза 4. PDP (≈2 дні)
+
+- [ ] Skill `hydrogen-variant-form`: `getSelectedProductOptions`, `selectedOrFirstAvailableVariant`, `adjacentVariants`, синхронізація з URL, swatches
+- [ ] Галерея на `next/image` з Shopify CDN (`remotePatterns`)
+- [ ] Ціна, compare-at, наявність; `Add to cart` заблоковано для недоступного варіанта
+- [ ] Gift card / selling plans: коректна поведінка (без підписок у MVP)
+
+### Фаза 5. Корзина і checkout (≈2 дні)
+
+- [ ] Skill `hydrogen-cart-ui`: `AppShell` + `CartProvider` + `useSuspenseCart`
+- [ ] `/cart` з progressive enhancement (працює без JS)
+- [ ] Skill `hydrogen-cart-drawer`: drawer у layout, a11y (focus trap, `aria-live`)
+- [ ] Додавання, зміна кількості, видалення, discount code
+- [ ] Перехід на `cart.checkoutUrl`
+
+### Фаза 6. Runtime scripts і аналітика (≈0.5 дня)
+
+- [ ] Skill `hydrogen-setup` крок 7: `ShopifyScripts` (`SHOP_ID`), хук навігації
+- [ ] Skill `hydrogen-analytics`: consent-gated `page_viewed`, `product_viewed`, `product_added_to_cart`, `checkout_started`
+- [ ] Vercel Analytics / Speed Insights
+
+### Фаза 7. SEO і помилки (≈1 день)
+
+- [ ] `generateMetadata` для home / collection / product: title, description, canonical, Open Graph
+- [ ] JSON-LD `Product`, `BreadcrumbList`, `Organization`
+- [ ] `robots.ts` (skill `hydrogen-robots-txt`), `sitemap.ts`
+- [ ] Помилки GraphQL → лог + 500; відсутній ресурс → 404
+
+### Фаза 8. Revalidation і deploy (≈1 день)
+
+- [ ] Dev Dashboard app + `shopify.app.toml`: webhooks `products/*`, `collections/*`, `inventory_levels/update` → `/api/revalidate`
+- [ ] Перевірка HMAC (`X-Shopify-Hmac-Sha256`, `SHOPIFY_WEBHOOK_SECRET`), мапінг topic → теги, `revalidateTag(tag, "max")`
+- [ ] Vercel project + env (Preview / Production)
+- [ ] CI (GitHub Actions): `format:check`, `lint`, `typecheck` (з `gql check`), `build`
+
+### Фаза 9. QA (≈1–2 дні)
+
+- [ ] Сценарії: home → collection → PDP → add to cart → checkout; зміна кількості; видалення; reload зі збереженою корзиною
+- [ ] Playwright e2e для сценаріїв вище; skill `hydrogen-smoke-test`
+- [ ] Ширини 320–1440, Lighthouse (performance / a11y / SEO), консоль без помилок
+
+**Оцінка MVP: ≈12–15 робочих днів**, якщо дизайн і контент готові до початку фази 2.
+
+## 6. Повна версія (після MVP)
+
+| Блок          | Що                                                                               | Інструмент                                       |
+| ------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Акаунти       | логін (Customer Account API, OAuth), профіль, історія замовлень, адреси          | skill `hydrogen-customer-account`                |
+| Пошук         | predictive search у header, сторінка `/search` з фільтрами                       | `hydrogen-predictive-search`, collection browser |
+| Markets       | US/CA, валюти, локалі (`/en-ca`), перемикач країни                               | `hydrogen-markets`                               |
+| Checkout UX   | Shop Pay / accelerated checkout на PDP і в корзині                               | `hydrogen-shop-pay`                              |
+| Корзина+      | нотатки, атрибути, upsell (`productRecommendations`), free shipping bar          | `hydrogen-cart-metafields`                       |
+| Контент       | CMS-секції home через metaobjects, draft mode preview                            | Storefront API metaobjects, Next `draftMode`     |
+| Engagement    | wishlist, reviews (через app), back-in-stock                                     | сторонні apps / metafields                       |
+| Observability | Sentry / OpenTelemetry через `instrumentation.ts`, логування помилок Shopify     | —                                                |
+| Performance   | `experimental.turbopackRustReactCompiler`, partial prefetching, view transitions | Next 16.5                                        |
+| Безпека       | CSP через Hydrogen request handlers                                              | `hydrogen-request-handlers`                      |
+| Тулінг        | ESLint 10, TypeScript 7 (native), `@types/node` під Node 24                      | після сумісності з `eslint-config-next`          |
+
+## 7. Відкриті питання
+
+1. **Контент vs дизайн.** Макет — меблевий магазин, а в сторі дефолтні сноуборди. Варіанти: (а) наповнити стор меблями під макет, (б) зробити нейтральний дизайн під поточні дані, (в) новий макет. Від цього залежать фази 2–3.
+2. **Figma.** Є посилання на desktop + mobile макети? Зараз у `public/figma/home/` лише експортовані зображення головної.
+3. **Мова/ринок.** Стор EN, US/CA, а старий UI був російською. Підтвердити EN як основну мову.
+4. **Webhook-и.** Хто створює app у Dev Dashboard (потрібен доступ до організації `oleg.inyakhin.dev`).
+
+## 8. Ризики
+
+- Hydrogen 2026.10 — нове покоління SDK: API ще може змінюватися між релізами. Тримати skills синхронними (`hydrogen skills sync`) і зважати на встановлені типи.
+- `cacheComponents` + request-scoped клієнт: будь-який `headers()` у каталожному коді робить сторінку динамічною. Каталог — тільки через static client.
+- Без приватного токена всі серверні запити ділять один rate-limit бакет публічного токена.
+- Без webhook-ів дані оновлюються лише за `cacheLife` (години).

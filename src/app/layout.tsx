@@ -1,37 +1,32 @@
-import type { Metadata } from 'next';
+import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
 
-import { Suspense } from 'react';
-import { Inter } from 'next/font/google';
+import { Footer } from "@/components/layout/footer";
+import { Header } from "@/components/layout/header";
 
-import { Footer } from '@/shared/components/footer';
-import { Header } from '@/shared/components/header';
-import { Providers } from '@/providers';
-import '@/styles/globals.css';
+import "./globals.css";
 
-const inter = Inter({ subsets: ['latin'] });
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
-  title: 'Company Name',
-  description: 'Your company description',
+  title: {
+    default: "Shopify Headless Storefront",
+    template: "%s | Shopify Headless Storefront",
+  },
+  description: "Next.js 16 storefront starter for a Shopify Headless MVP.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html suppressHydrationWarning className="light" lang="en">
-      <body className={`${inter.className} antialiased`}>
-        <Providers>
-          <div className="page-container flex flex-col min-h-screen">
-            <Header />
-            <Suspense>
-              <main className="flex-grow">{children}</main>
-            </Suspense>
-            <Footer />
-          </div>
-        </Providers>
+    <html lang="ru" className={`${poppins.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <Header />
+        {children}
+        <Footer />
       </body>
     </html>
   );

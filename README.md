@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shopify Headless Storefront
 
-## Getting Started
+Headless Shopify storefront built with Next.js 16 (App Router, Cache Components), React 19 and Tailwind CSS v4. Checkout is Shopify-hosted.
 
-First, run the development server:
+Roadmap and architecture decisions: [dev-plan.md](dev-plan.md).
+
+## Requirements
+
+- Node.js 24
+- npm 11
+- [Shopify CLI](https://shopify.dev/docs/api/shopify-cli) 5.x (`npm install -g @shopify/cli`) for Admin API work
+- Access to the Shopify dev store
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in the values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable                           | Description                                                     |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` | `your-store.myshopify.com`                                      |
+| `SHOPIFY_STOREFRONT_ACCESS_TOKEN`  | Public Storefront API token (Headless sales channel)            |
+| `SHOPIFY_STOREFRONT_API_VERSION`   | Storefront API version, currently `2026-10`                     |
+| `SHOPIFY_WEBHOOK_SECRET`           | Dev Dashboard app client secret for webhook HMAC verification   |
+| `PRIVATE_STOREFRONT_API_TOKEN`     | Private Storefront API token (`shpat_…`), server-only           |
+| `SHOP_ID`                          | Numeric shop ID (Shopify runtime scripts, Customer Account API) |
 
-## Learn More
+These names change when the data layer moves to `@shopify/hydrogen` (see `dev-plan.md`, phase 1).
 
-To learn more about Next.js, take a look at the following resources:
+### Shopify access
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Storefront API tokens come from the **Headless** sales channel in the Shopify admin (public token for the browser, private token for the server).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Admin API access through the CLI is a one-time interactive login done by the store owner:
 
-## Deploy on Vercel
+```bash
+shopify store auth \
+  --store nextjs-headless-store-bgs2ipvn.myshopify.com \
+  --scopes read_products,write_products,read_publications,write_publications,read_inventory,read_online_store_navigation,write_online_store_navigation,read_content,write_content,read_files,write_files
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+shopify store execute -s nextjs-headless-store-bgs2ipvn.myshopify.com \
+  -q '{ shop { name } productsCount { count } }'
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Script                                    | What it does                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `npm run dev`                             | Dev server (Turbopack)                                            |
+| `npm run build` / `npm start`             | Production build and server                                       |
+| `npm run lint`                            | ESLint                                                            |
+| `npm run typecheck`                       | `tsc --noEmit`                                                    |
+| `npm run format` / `npm run format:check` | Prettier write / check                                            |
+| `npm run graphql-codegen`                 | Regenerate Storefront API types into `src/lib/shopify/generated/` |
+
+The Husky pre-commit hook runs `format:check`, `lint` and `typecheck`.
+
+## Project structure
+
+```text
+src/
+  app/                  routes: home, collections/[handle], products/[handle]
+  components/
+    layout/             header, footer
+    product/            product card and grid
+    shared/             empty state, section heading
+    ui/                 shadcn/ui components
+  lib/shopify/          Storefront API client, queries, adapters, generated types
+public/figma/           design assets exported from Figma
+```
+
+## Deployment
+
+Deployed on Vercel. Set the environment variables for Preview and Production in the Vercel project. Catalog data is cached with `use cache` and invalidated by Shopify webhooks (planned, phase 8).

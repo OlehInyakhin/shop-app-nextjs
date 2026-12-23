@@ -1,16 +1,21 @@
-import Link from 'next/link';
+import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <h2 className="text-4xl font-bold mb-4">Page Not Found</h2>
-      <p className="text-lg mb-8">Sorry, the page you are looking for does not exist.</p>
+    <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+      <p className="text-muted-foreground text-sm">404</p>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Страница не найдена
+      </h1>
+      <p className="text-muted-foreground max-w-md">
+        Похоже, такой страницы в storefront пока нет или она была перемещена.
+      </p>
       <Link
-        className="inline-flex h-10 items-center justify-center rounded-md bg-black px-8 text-sm font-medium text-white shadow transition-colors hover:bg-gray-800"
         href="/"
+        className="text-sm font-medium underline underline-offset-4"
       >
-        Return Home
+        Вернуться на главную
       </Link>
-    </div>
+    </main>
   );
 }
