@@ -42,7 +42,7 @@ Admin API access through the CLI is a one-time interactive login done by the sto
 ```bash
 shopify store auth \
   --store nextjs-headless-store-bgs2ipvn.myshopify.com \
-  --scopes read_products,write_products,read_publications,write_publications,read_inventory,read_online_store_navigation,write_online_store_navigation,read_content,write_content,read_files,write_files,read_metaobject_definitions,write_metaobject_definitions,read_metaobjects,write_metaobjects,write_inventory,read_discounts,write_discounts
+  --scopes read_products,write_products,read_publications,write_publications,read_inventory,read_online_store_navigation,write_online_store_navigation,read_content,write_content,read_files,write_files,read_metaobject_definitions,write_metaobject_definitions,read_metaobjects,write_metaobjects,write_inventory,read_discounts,write_discounts,read_markets,write_markets,read_locations,read_shipping
 
 shopify store execute -s nextjs-headless-store-bgs2ipvn.myshopify.com \
   -q '{ shop { name } productsCount { count } }'

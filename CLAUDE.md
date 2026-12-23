@@ -11,6 +11,8 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Storefront API version: `2026-10`, pinned by the installed `@shopify/hydrogen` (2026.10.x). Shopify drops versions after ~12 months: upgrading Hydrogen is how the API version moves.
 - Content is still the default dev-store snowboards; the homepage design is a furniture store (open question in `dev-plan.md`).
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
+- Inventory lives at "Shop location" (`gid://shopify/Location/90019233941`), the only location in a delivery profile. Storefront `availableForSale` with `@inContext(country)` ignores stock at other locations, so stock elsewhere shows as sold out.
+- Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json`).
 - Legacy custom apps can no longer be created in the admin (since 2026-01-01). Webhooks go through a Dev Dashboard app.
 
 ## Stack and decisions

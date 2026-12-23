@@ -8,11 +8,19 @@ import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
 import { IMAGE_FRAGMENT, PRODUCT_CARD_FRAGMENT } from "@/lib/catalog/fragments";
 import { staticStorefrontClient } from "@/lib/storefront-static";
 
+// Storefront search filter for products sold in the catalog: free cart-tier
+// gifts (tag `gift`) and the gift card stay out of listings.
+const SELLABLE_PRODUCTS_FILTER = "NOT tag:gift AND NOT product_type:giftcard";
+
 const FEATURED_PRODUCTS_QUERY = gql(
   `
-  query FeaturedProducts($first: Int!, $country: CountryCode, $language: LanguageCode)
-  @inContext(country: $country, language: $language) {
-    products(first: $first, sortKey: BEST_SELLING) {
+  query FeaturedProducts(
+    $first: Int!
+    $query: String
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    products(first: $first, sortKey: BEST_SELLING, query: $query) {
       nodes {
         ...ProductCard
       }
@@ -95,7 +103,7 @@ export async function getFeaturedProducts(first = 8) {
 
   const { data, errors } = await staticStorefrontClient.graphql(
     FEATURED_PRODUCTS_QUERY,
-    { variables: { first } },
+    { variables: { first, query: SELLABLE_PRODUCTS_FILTER } },
   );
   assertNoGraphQLErrors("FeaturedProducts", errors);
 

@@ -1,0 +1,663 @@
+{
+  "vendor": "Kiln & Bean",
+  "location": "gid://shopify/Location/90019233941",
+  "publication": "gid://shopify/Publication/229273141397",
+  "defaultStock": 40,
+
+  "glazes": [
+    {
+      "handle": "oat",
+      "label": "Oat",
+      "color": "#E8DCC6",
+      "colorTaxonomy": [6],
+      "pattern": 2874
+    },
+    {
+      "handle": "espresso",
+      "label": "Espresso",
+      "color": "#3B2A20",
+      "colorTaxonomy": [7],
+      "pattern": 2874
+    },
+    {
+      "handle": "sage",
+      "label": "Sage",
+      "color": "#A3B18A",
+      "colorTaxonomy": [9],
+      "pattern": 2874
+    },
+    {
+      "handle": "terracotta",
+      "label": "Terracotta",
+      "color": "#C1663F",
+      "colorTaxonomy": [10],
+      "pattern": 2874
+    },
+    {
+      "handle": "cobalt",
+      "label": "Cobalt",
+      "color": "#24405F",
+      "colorTaxonomy": [2],
+      "pattern": 2874
+    },
+    {
+      "handle": "charcoal",
+      "label": "Charcoal",
+      "color": "#2B2B2B",
+      "colorTaxonomy": [1],
+      "pattern": 2874
+    },
+    {
+      "handle": "mustard",
+      "label": "Mustard",
+      "color": "#D4A23A",
+      "colorTaxonomy": [14],
+      "pattern": 2874
+    },
+    {
+      "handle": "ocean",
+      "label": "Ocean",
+      "color": "#2F6B7E",
+      "colorTaxonomy": [2],
+      "pattern": 2874
+    },
+    {
+      "handle": "blush",
+      "label": "Blush",
+      "color": "#E7B9A6",
+      "colorTaxonomy": [11],
+      "pattern": 2874
+    }
+  ],
+
+  "metafieldDefinitions": [
+    {
+      "key": "origin",
+      "name": "Origin",
+      "type": "single_line_text_field",
+      "description": "Country or region the coffee comes from."
+    },
+    {
+      "key": "process",
+      "name": "Process",
+      "type": "single_line_text_field",
+      "description": "Washed, natural, honey, decaf method."
+    },
+    {
+      "key": "roast_level",
+      "name": "Roast level",
+      "type": "single_line_text_field",
+      "description": "Light, medium, medium-dark, dark."
+    },
+    {
+      "key": "tasting_notes",
+      "name": "Tasting notes",
+      "type": "list.single_line_text_field",
+      "description": "Flavour notes shown on the product page."
+    },
+    {
+      "key": "altitude",
+      "name": "Altitude",
+      "type": "single_line_text_field",
+      "description": "Growing altitude, e.g. 1,900–2,200 m."
+    },
+    {
+      "key": "capacity",
+      "name": "Capacity",
+      "type": "single_line_text_field",
+      "description": "Volume or size of a ceramic piece."
+    },
+    {
+      "key": "material",
+      "name": "Material",
+      "type": "single_line_text_field",
+      "description": "Clay body and glaze."
+    },
+    {
+      "key": "dishwasher_safe",
+      "name": "Dishwasher safe",
+      "type": "boolean",
+      "description": ""
+    },
+    {
+      "key": "microwave_safe",
+      "name": "Microwave safe",
+      "type": "boolean",
+      "description": ""
+    }
+  ],
+
+  "images": {
+    "mug-oat": {
+      "src": "u:photo-1514228742587-6b1558fcca3d",
+      "alt": "Everyday Mug in Oat glaze on a light grey table"
+    },
+    "mug-sage": {
+      "src": "a:everyday-mug-sage.jpg",
+      "alt": "Everyday Mug in Sage glaze"
+    },
+    "mug-terracotta": {
+      "src": "a:everyday-mug-terracotta.jpg",
+      "alt": "Everyday Mug in Terracotta glaze"
+    },
+    "mug-espresso": {
+      "src": "a:everyday-mug-espresso.jpg",
+      "alt": "Everyday Mug in Espresso glaze"
+    },
+    "mug-lifestyle": {
+      "src": "u:photo-1495100497150-fe209c585f50",
+      "alt": "Hand-thrown stoneware mug on a wooden table"
+    },
+    "espresso-oat": {
+      "src": "u:photo-1640237915601-ee90fec9cc95",
+      "alt": "Espresso cup and saucer in Oat glaze"
+    },
+    "espresso-cobalt": {
+      "src": "u:photo-1572286258217-40142c1c6a70",
+      "alt": "Espresso in a cup with a Cobalt saucer, top view"
+    },
+    "espresso-charcoal": {
+      "src": "u:photo-1549723392-cf65fcbc3972",
+      "alt": "Charcoal espresso cups and saucers on a wooden table"
+    },
+    "latte-oat": {
+      "src": "u:photo-1611781983421-b0d99ee5fcab",
+      "alt": "Latte cup in Oat glaze"
+    },
+    "latte-sage": {
+      "src": "u:photo-1587560555570-4d3f84dcee05",
+      "alt": "Sage glazed cups on marble, top view"
+    },
+    "latte-mustard": {
+      "src": "u:photo-1685384338018-1774719d5b69",
+      "alt": "Latte cup in Mustard glaze"
+    },
+    "dripper-brew": {
+      "src": "u:photo-1759259639356-7c6e74eed1ec",
+      "alt": "Pouring water into a ceramic pour-over dripper"
+    },
+    "dripper-detail": {
+      "src": "u:photo-1774296478874-13f2c1514ef9",
+      "alt": "Fluted ceramic dripper, top view"
+    },
+    "plate-oat": {
+      "src": "u:photo-1614548539644-ef528186523a",
+      "alt": "Speckled side plates in Oat glaze"
+    },
+    "plate-ocean": {
+      "src": "u:photo-1711294545563-3b7fe2816603",
+      "alt": "Ribbed side plate in Ocean glaze"
+    },
+    "vase-oat": {
+      "src": "u:photo-1612196808214-b8e1d6145a8c",
+      "alt": "Small vase in Oat glaze on a stone plinth"
+    },
+    "vase-cobalt": {
+      "src": "u:photo-1526198049595-f32cde2a219d",
+      "alt": "Bud vase in Cobalt glaze"
+    },
+    "vase-group": {
+      "src": "u:photo-1660721671073-e139688fa3cf",
+      "alt": "Group of glazed vases in terracotta, charcoal and blue"
+    },
+    "pitcher-oat": {
+      "src": "u:photo-1784901389095-9843fdc5463e",
+      "alt": "Serving pitcher in Oat glaze"
+    },
+    "pitcher-blush": {
+      "src": "u:photo-1633738542859-b70b0237b1be",
+      "alt": "Serving pitcher and cups in Blush glaze"
+    },
+    "pitcher-detail": {
+      "src": "u:photo-1711625826512-f0165fa3846d",
+      "alt": "Close-up of a speckled stoneware pitcher spout"
+    },
+    "beans-scatter": {
+      "src": "u:photo-1513530176992-0cf39c4cbed4",
+      "alt": "Roasted coffee beans on white"
+    },
+    "beans-bag": {
+      "src": "u:photo-1562051036-e0eea191d42f",
+      "alt": "Open bag of roasted coffee beans"
+    },
+    "beans-pile": {
+      "src": "u:photo-1447933601403-0c6688de566e",
+      "alt": "Pile of roasted coffee beans"
+    },
+    "cup-window": {
+      "src": "u:photo-1771736385651-c071580a9d78",
+      "alt": "Cup of coffee by a sunny window"
+    },
+    "tote": {
+      "src": "u:photo-1574365569389-a10d488ca3fb",
+      "alt": "Natural canvas tote bag"
+    },
+    "postcards": {
+      "src": "u:photo-1742415888252-10b1cdbb643e",
+      "alt": "Vintage-style postcard"
+    },
+    "mini-cups": {
+      "src": "u:photo-1610701596007-11502861dcfa",
+      "alt": "Small stoneware cups"
+    },
+    "bag-ethiopia-yirgacheffe": {
+      "src": "a:ethiopia-yirgacheffe.jpg",
+      "alt": "Ethiopia Yirgacheffe coffee bag"
+    },
+    "bag-colombia-huila": {
+      "src": "a:colombia-huila.jpg",
+      "alt": "Colombia Huila coffee bag"
+    },
+    "bag-kenya-nyeri": {
+      "src": "a:kenya-nyeri.jpg",
+      "alt": "Kenya Nyeri coffee bag"
+    },
+    "bag-brazil-cerrado": {
+      "src": "a:brazil-cerrado.jpg",
+      "alt": "Brazil Cerrado coffee bag"
+    },
+    "bag-guatemala-antigua": {
+      "src": "a:guatemala-antigua.jpg",
+      "alt": "Guatemala Antigua coffee bag"
+    },
+    "bag-house-espresso-blend": {
+      "src": "a:house-espresso-blend.jpg",
+      "alt": "House Espresso Blend coffee bag"
+    },
+    "bag-decaf-peru": {
+      "src": "a:decaf-peru.jpg",
+      "alt": "Decaf Peru coffee bag"
+    },
+    "bag-coffee-sample-pack": {
+      "src": "a:coffee-sample-pack.jpg",
+      "alt": "Coffee sampler bag"
+    }
+  },
+
+  "coffeeOptions": {
+    "sizes": ["250 g", "1 kg"],
+    "grinds": ["Whole bean", "Espresso", "Filter"]
+  },
+
+  "products": [
+    {
+      "kind": "coffee",
+      "handle": "ethiopia-yirgacheffe",
+      "title": "Ethiopia Yirgacheffe",
+      "prices": { "250 g": "18.00", "1 kg": "58.00" },
+      "images": ["bag-ethiopia-yirgacheffe", "beans-scatter"],
+      "tags": ["single-origin", "light-roast", "filter"],
+      "description": "<p>A bright, floral washed coffee from smallholder farms around Yirgacheffe. Jasmine on the nose, bergamot and ripe peach in the cup, with a clean tea-like finish.</p><p>Roasted light to keep the florals. Best as pour-over or batch brew.</p>",
+      "metafields": {
+        "origin": "Ethiopia, Yirgacheffe",
+        "process": "Washed",
+        "roast_level": "Light",
+        "tasting_notes": ["Jasmine", "Bergamot", "Peach"],
+        "altitude": "1,900–2,200 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "colombia-huila",
+      "title": "Colombia Huila",
+      "prices": { "250 g": "16.00", "1 kg": "52.00" },
+      "images": ["bag-colombia-huila", "beans-bag"],
+      "tags": ["single-origin", "medium-roast", "espresso", "filter"],
+      "description": "<p>Sweet and balanced, from family farms on the slopes of Huila. Red apple and caramel up front, cocoa as it cools.</p><p>An easy everyday coffee that works for filter and espresso alike.</p>",
+      "metafields": {
+        "origin": "Colombia, Huila",
+        "process": "Washed",
+        "roast_level": "Medium",
+        "tasting_notes": ["Red apple", "Caramel", "Cocoa"],
+        "altitude": "1,600–1,900 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "kenya-nyeri",
+      "title": "Kenya Nyeri",
+      "prices": { "250 g": "20.00", "1 kg": "64.00" },
+      "images": ["bag-kenya-nyeri", "beans-scatter"],
+      "tags": ["single-origin", "light-roast", "filter"],
+      "description": "<p>Juicy and vivid SL28 and SL34 lots from Nyeri cooperatives. Blackcurrant and pink grapefruit, rounded off with brown sugar.</p><p>Shines as pour-over; try it iced in summer.</p>",
+      "metafields": {
+        "origin": "Kenya, Nyeri",
+        "process": "Washed",
+        "roast_level": "Light",
+        "tasting_notes": ["Blackcurrant", "Grapefruit", "Brown sugar"],
+        "altitude": "1,700–1,900 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "brazil-cerrado",
+      "title": "Brazil Cerrado",
+      "prices": { "250 g": "14.00", "1 kg": "46.00" },
+      "compareAt": { "250 g": "16.00", "1 kg": "52.00" },
+      "images": ["bag-brazil-cerrado", "beans-pile"],
+      "tags": ["single-origin", "medium-dark-roast", "espresso", "sale"],
+      "description": "<p>A comforting natural-process coffee from the Cerrado Mineiro plateau. Hazelnut, milk chocolate and toffee, with a heavy, round body.</p><p>Great with milk and in a moka pot.</p>",
+      "metafields": {
+        "origin": "Brazil, Cerrado Mineiro",
+        "process": "Natural",
+        "roast_level": "Medium-dark",
+        "tasting_notes": ["Hazelnut", "Milk chocolate", "Toffee"],
+        "altitude": "1,000–1,200 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "guatemala-antigua",
+      "title": "Guatemala Antigua",
+      "prices": { "250 g": "17.00", "1 kg": "54.00" },
+      "images": ["bag-guatemala-antigua", "beans-bag"],
+      "tags": ["single-origin", "medium-roast", "espresso", "filter"],
+      "description": "<p>Grown in volcanic soil around Antigua. Dark chocolate and orange zest with a gentle warm spice on the finish.</p><p>Versatile: espresso, French press or drip.</p>",
+      "metafields": {
+        "origin": "Guatemala, Antigua",
+        "process": "Washed",
+        "roast_level": "Medium",
+        "tasting_notes": ["Dark chocolate", "Orange zest", "Spice"],
+        "altitude": "1,500–1,700 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "house-espresso-blend",
+      "title": "House Espresso Blend",
+      "prices": { "250 g": "15.00", "1 kg": "48.00" },
+      "images": ["bag-house-espresso-blend", "beans-pile"],
+      "tags": ["blend", "medium-dark-roast", "espresso"],
+      "description": "<p>Our everyday espresso: natural Brazil for body, washed Colombia for sweetness. Cocoa, molasses and toasted almond, forgiving to dial in.</p><p>Built for milk drinks, solid as a straight shot.</p>",
+      "metafields": {
+        "origin": "Brazil & Colombia",
+        "process": "Natural & washed",
+        "roast_level": "Medium-dark",
+        "tasting_notes": ["Cocoa", "Molasses", "Almond"],
+        "altitude": "1,100–1,800 m"
+      }
+    },
+    {
+      "kind": "coffee",
+      "handle": "decaf-peru",
+      "title": "Decaf Peru",
+      "prices": { "250 g": "16.00", "1 kg": "52.00" },
+      "soldOut": ["1 kg"],
+      "images": ["bag-decaf-peru", "beans-scatter"],
+      "tags": ["single-origin", "decaf", "medium-roast"],
+      "description": "<p>Swiss Water decaf from Cajamarca, chemical-free and full of flavour. Brown sugar, walnut and a hint of plum.</p><p>For the evening cup that still tastes like coffee.</p>",
+      "metafields": {
+        "origin": "Peru, Cajamarca",
+        "process": "Swiss Water decaf",
+        "roast_level": "Medium",
+        "tasting_notes": ["Brown sugar", "Walnut", "Plum"],
+        "altitude": "1,400–1,800 m"
+      }
+    },
+
+    {
+      "kind": "ceramic",
+      "handle": "everyday-mug",
+      "title": "Everyday Mug 300 ml",
+      "category": "hg-11-10-5-5",
+      "price": "28.00",
+      "glazes": [
+        { "glaze": "oat", "image": "mug-oat" },
+        { "glaze": "sage", "image": "mug-sage" },
+        { "glaze": "terracotta", "image": "mug-terracotta" },
+        { "glaze": "espresso", "image": "mug-espresso" }
+      ],
+      "extraImages": ["mug-lifestyle"],
+      "tags": ["mug", "bestseller"],
+      "description": "<p>A rounded stoneware mug that sits comfortably in two hands. Glazed inside and out, with a generous handle.</p>",
+      "metafields": {
+        "capacity": "300 ml",
+        "material": "Stoneware, food-safe glaze",
+        "dishwasher_safe": true,
+        "microwave_safe": true
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "espresso-cup-saucer",
+      "title": "Espresso Cup & Saucer",
+      "category": "hg-11-10-5-2",
+      "price": "24.00",
+      "glazes": [
+        { "glaze": "oat", "image": "espresso-oat" },
+        { "glaze": "cobalt", "image": "espresso-cobalt" },
+        { "glaze": "charcoal", "image": "espresso-charcoal" }
+      ],
+      "tags": ["cup", "espresso"],
+      "description": "<p>A thick-walled 80 ml cup that holds heat for a proper shot, with a matching saucer.</p>",
+      "metafields": {
+        "capacity": "80 ml",
+        "material": "Porcelain stoneware",
+        "dishwasher_safe": true,
+        "microwave_safe": true
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "latte-cup",
+      "title": "Latte Cup 350 ml",
+      "category": "hg-11-10-5-2",
+      "price": "30.00",
+      "glazes": [
+        { "glaze": "oat", "image": "latte-oat" },
+        { "glaze": "sage", "image": "latte-sage" },
+        { "glaze": "mustard", "image": "latte-mustard", "soldOut": true }
+      ],
+      "tags": ["cup", "bestseller"],
+      "description": "<p>A wide cup for flat whites and lattes, shaped to help you pour latte art.</p>",
+      "metafields": {
+        "capacity": "350 ml",
+        "material": "Stoneware, food-safe glaze",
+        "dishwasher_safe": true,
+        "microwave_safe": true
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "pour-over-dripper",
+      "title": "Pour-over Dripper",
+      "category": "hg-11-7-4-8",
+      "price": "38.00",
+      "images": ["dripper-brew", "dripper-detail"],
+      "tags": ["brewing", "bestseller"],
+      "description": "<p>A ceramic cone dripper for one to two cups. The ribbed walls keep the filter off the ceramic for an even extraction. Fits size 02 paper filters.</p>",
+      "metafields": {
+        "capacity": "1–2 cups, size 02 filters",
+        "material": "Porcelain",
+        "dishwasher_safe": true,
+        "microwave_safe": false
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "side-plate",
+      "title": "Stoneware Side Plate",
+      "category": "hg-11-10-4-3",
+      "price": "22.00",
+      "compareAt": "26.00",
+      "glazes": [
+        { "glaze": "oat", "image": "plate-oat" },
+        { "glaze": "ocean", "image": "plate-ocean" }
+      ],
+      "tags": ["plate", "sale"],
+      "description": "<p>A 20 cm plate for pastries, toast and everything in between.</p>",
+      "metafields": {
+        "capacity": "Ø 20 cm",
+        "material": "Stoneware, food-safe glaze",
+        "dishwasher_safe": true,
+        "microwave_safe": true
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "small-vase",
+      "title": "Small Vase",
+      "category": "hg-3-67",
+      "price": "34.00",
+      "glazes": [
+        { "glaze": "oat", "image": "vase-oat" },
+        { "glaze": "cobalt", "image": "vase-cobalt" }
+      ],
+      "extraImages": ["vase-group"],
+      "tags": ["vase", "decor"],
+      "description": "<p>A small vase for a few stems or dried flowers. Glazed inside, so it holds water.</p>",
+      "metafields": {
+        "capacity": "H 18 cm",
+        "material": "Stoneware",
+        "dishwasher_safe": false,
+        "microwave_safe": false
+      }
+    },
+    {
+      "kind": "ceramic",
+      "handle": "serving-pitcher",
+      "title": "Serving Pitcher",
+      "category": "hg-11-10-7-7",
+      "price": "32.00",
+      "glazes": [
+        { "glaze": "oat", "image": "pitcher-oat" },
+        { "glaze": "blush", "image": "pitcher-blush" }
+      ],
+      "extraImages": ["pitcher-detail"],
+      "tags": ["pitcher", "brewing"],
+      "description": "<p>A 600 ml pitcher for milk, cold brew or water on the table. The spout is cut sharp so it pours without drips.</p>",
+      "metafields": {
+        "capacity": "600 ml",
+        "material": "Stoneware, food-safe glaze",
+        "dishwasher_safe": true,
+        "microwave_safe": false
+      }
+    },
+
+    {
+      "kind": "gift",
+      "handle": "gift-postcard-set",
+      "title": "Postcard Set",
+      "category": "os-4-9-10",
+      "price": "8.00",
+      "images": ["postcards"],
+      "tags": ["gift", "gift-tier-1"],
+      "description": "<p>Six illustrated postcards. Free with orders over $40.</p>"
+    },
+    {
+      "kind": "gift",
+      "handle": "gift-canvas-tote",
+      "title": "Canvas Tote",
+      "category": "lb-13",
+      "price": "18.00",
+      "images": ["tote"],
+      "tags": ["gift", "gift-tier-2"],
+      "description": "<p>A sturdy natural canvas tote for market runs and coffee bags. Free with orders over $75.</p>"
+    },
+    {
+      "kind": "gift",
+      "handle": "gift-mini-espresso-cup",
+      "title": "Mini Espresso Cup",
+      "category": "hg-11-10-5-2",
+      "price": "16.00",
+      "images": ["mini-cups"],
+      "tags": ["gift", "gift-tier-3"],
+      "description": "<p>A small hand-glazed cup for espresso or a cortado. Free with orders over $120.</p>"
+    },
+    {
+      "kind": "gift",
+      "handle": "gift-coffee-sample-pack",
+      "title": "Coffee Sample Pack",
+      "category": "fb-1-3",
+      "price": "12.00",
+      "images": ["bag-coffee-sample-pack"],
+      "tags": ["gift"],
+      "description": "<p>Three 50 g bags of this month's origins. Our thank-you for trying something new.</p>"
+    }
+  ],
+
+  "collections": [
+    {
+      "handle": "coffee",
+      "title": "Coffee",
+      "image": "beans-pile",
+      "description": "<p>Single origins and blends, roasted every week in small batches.</p>",
+      "rules": [
+        { "column": "TYPE", "relation": "EQUALS", "condition": "Coffee" }
+      ]
+    },
+    {
+      "handle": "ceramics",
+      "title": "Ceramics",
+      "image": "vase-group",
+      "description": "<p>Stoneware for the coffee table, glazed in small runs.</p>",
+      "rules": [
+        { "column": "TYPE", "relation": "EQUALS", "condition": "Ceramics" }
+      ]
+    },
+    {
+      "handle": "brewing",
+      "title": "Brewing",
+      "image": "dripper-brew",
+      "description": "<p>Everything for a slow morning brew.</p>",
+      "products": [
+        "pour-over-dripper",
+        "serving-pitcher",
+        "espresso-cup-saucer",
+        "latte-cup",
+        "everyday-mug",
+        "ethiopia-yirgacheffe"
+      ]
+    },
+    {
+      "handle": "bestsellers",
+      "title": "Bestsellers",
+      "image": "cup-window",
+      "description": "<p>What our regulars come back for.</p>",
+      "products": [
+        "house-espresso-blend",
+        "ethiopia-yirgacheffe",
+        "everyday-mug",
+        "latte-cup",
+        "pour-over-dripper",
+        "colombia-huila"
+      ]
+    },
+    {
+      "handle": "gifts",
+      "title": "Gifts",
+      "hidden": true,
+      "image": "tote",
+      "description": "<p>Free gifts unlocked by cart value. Not sold separately in the main catalog.</p>",
+      "rules": [{ "column": "TAG", "relation": "EQUALS", "condition": "gift" }]
+    }
+  ],
+
+  "menus": [
+    {
+      "handle": "main-menu",
+      "title": "Main menu",
+      "items": [
+        { "title": "Shop all", "type": "CATALOG" },
+        { "title": "Coffee", "type": "COLLECTION", "collection": "coffee" },
+        { "title": "Ceramics", "type": "COLLECTION", "collection": "ceramics" },
+        { "title": "Brewing", "type": "COLLECTION", "collection": "brewing" },
+        {
+          "title": "Bestsellers",
+          "type": "COLLECTION",
+          "collection": "bestsellers"
+        }
+      ]
+    },
+    {
+      "handle": "footer",
+      "title": "Footer menu",
+      "items": [
+        { "title": "Search", "type": "SEARCH" },
+        { "title": "Coffee", "type": "COLLECTION", "collection": "coffee" },
+        { "title": "Ceramics", "type": "COLLECTION", "collection": "ceramics" },
+        { "title": "Shop all", "type": "CATALOG" }
+      ]
+    }
+  ]
+}
