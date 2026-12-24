@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { RatingStars } from "@/components/shared/rating-stars";
 import type { ProductCardData } from "@/lib/catalog/fragments";
 import { formatPrice } from "@/lib/money";
 import { routeTemplates } from "@/lib/route-templates";
+import { parseCount, parseRating } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 
 const MAX_SWATCHES = 5;
@@ -47,6 +49,8 @@ export function ProductCard({
   const compareAt = product.compareAtPriceRange.minVariantPrice;
   const isOnSale = Number(compareAt.amount) > Number(min.amount);
   const hasRange = Number(max.amount) > Number(min.amount);
+  const rating = parseRating(product.rating?.value);
+  const ratingCount = parseCount(product.ratingCount?.value);
   const colours = swatches?.optionValues.filter((v) => v.swatch?.color) ?? [];
 
   return (
@@ -118,6 +122,19 @@ export function ProductCard({
               </span>
             ) : null}
           </p>
+          {rating && ratingCount > 0 ? (
+            <p className="flex items-center gap-1.5 text-xs">
+              <RatingStars
+                rating={rating.rating}
+                max={rating.max}
+                size="size-3.5"
+              />
+              <span className="text-muted-foreground" aria-hidden>
+                ({ratingCount})
+              </span>
+              <span className="sr-only">{`${ratingCount} reviews`}</span>
+            </p>
+          ) : null}
           {colours.length > 1 ? (
             <p className="mt-1 flex items-center gap-1.5">
               <span className="sr-only">

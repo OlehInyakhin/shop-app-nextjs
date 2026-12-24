@@ -25,6 +25,7 @@ import {
   requestFormSubmit,
   type Filter,
 } from "@/components/collection/collection-filters";
+import { toHydrogenFilterInput } from "@/lib/filter-shapes";
 import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -331,7 +332,7 @@ function chipLabel(
   for (const group of availableFilters) {
     if (group.type === "PRICE_RANGE") continue;
     const match = group.values.find((value) =>
-      isFilterInputActive([filter], value.input),
+      isFilterInputActive([filter], toHydrogenFilterInput(value.input)),
     );
     if (match) return match.label;
   }

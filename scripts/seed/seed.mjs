@@ -2,8 +2,8 @@
 //
 //   node scripts/seed/seed.mjs [step...]
 //
-// Steps: definitions, glazes, products, stock, collections, menus, content
-// (default: all, in that order). Products and content entries are upserted by
+// Steps: definitions, glazes, products, stock, collections, menus, content,
+// reviews (default: all, in that order). Products and content entries are upserted by
 // handle, so a rerun updates them in place; collections are recreated, so
 // rerun menus and content after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
 // itself, "a:" entries are files in ./assets, uploaded through staged uploads.
@@ -868,6 +868,214 @@ function seedContent() {
   for (const page of content.pages) upsertEntry(page, collectionId);
 }
 
+// -------------------------------------------------------------------- reviews
+// Demo product reviews (reviews.json) as `customer_review` metaobjects. The
+// definition is publishable: a Draft review stays out of the Storefront API,
+// which is the moderation queue. Storefront cannot filter metaobjects by field,
+// so each product lists its reviews in `custom.reviews` (newest first), next
+// to the standard `reviews.rating` / `reviews.rating_count` aggregates.
+
+const reviewsData = JSON.parse(
+  readFileSync(join(here, "reviews.json"), "utf8"),
+);
+
+const PRODUCT_ID_BY_HANDLE = `#graphql
+  query ProductIdByHandle($handle: String!) {
+    productByIdentifier(identifier: { handle: $handle }) { id }
+  }
+`;
+
+const REVIEW_METAFIELD_DEFINITIONS = `#graphql
+  query ReviewMetafieldDefinitions {
+    metafieldDefinitions(first: 100, ownerType: PRODUCT) {
+      nodes { id namespace key access { storefront } }
+    }
+  }
+`;
+
+const ENABLE_STANDARD_PUBLIC = `#graphql
+  mutation EnableStandardPublic($namespace: String!, $key: String!) {
+    standardMetafieldDefinitionEnable(
+      ownerType: PRODUCT
+      namespace: $namespace
+      key: $key
+      access: { storefront: PUBLIC_READ }
+    ) {
+      createdDefinition { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const METAFIELD_DEFINITION_UPDATE = `#graphql
+  mutation MetafieldDefinitionUpdate($definition: MetafieldDefinitionUpdateInput!) {
+    metafieldDefinitionUpdate(definition: $definition) {
+      updatedDefinition { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const REVIEW_METAFIELDS_SET = `#graphql
+  mutation ReviewMetafieldsSet($metafields: [MetafieldsSetInput!]!) {
+    metafieldsSet(metafields: $metafields) {
+      metafields { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+function seedReviewDefinitions() {
+  const def = reviewsData.definition;
+  const existing = admin(DEFINITION_BY_TYPE, {
+    type: def.type,
+  }).metaobjectDefinitionByType;
+  const shared = {
+    name: def.name,
+    displayNameKey: def.displayNameKey,
+    access: { storefront: "PUBLIC_READ" },
+    capabilities: { publishable: { enabled: true } },
+  };
+  if (!existing) {
+    admin(DEFINITION_CREATE, {
+      definition: {
+        type: def.type,
+        ...shared,
+        fieldDefinitions: def.fields.map((f) => ({
+          ...fieldInput(f),
+          type: f.type,
+        })),
+      },
+    });
+    log(`definition ${def.type} created`);
+  } else {
+    const keys = new Set(existing.fieldDefinitions.map((f) => f.key));
+    admin(DEFINITION_UPDATE, {
+      id: existing.id,
+      definition: {
+        ...shared,
+        fieldDefinitions: def.fields.map((f) =>
+          keys.has(f.key)
+            ? { update: fieldInput(f) }
+            : { create: { ...fieldInput(f), type: f.type } },
+        ),
+      },
+    });
+    log(`definition ${def.type} synced`);
+  }
+
+  const current = Object.fromEntries(
+    admin(REVIEW_METAFIELD_DEFINITIONS).metafieldDefinitions.nodes.map((d) => [
+      `${d.namespace}.${d.key}`,
+      d,
+    ]),
+  );
+  for (const key of ["rating", "rating_count"]) {
+    const found = current[`reviews.${key}`];
+    if (!found) {
+      admin(ENABLE_STANDARD_PUBLIC, { namespace: "reviews", key });
+      log(`enabled reviews.${key}`);
+    } else if (found.access.storefront !== "PUBLIC_READ") {
+      admin(METAFIELD_DEFINITION_UPDATE, {
+        definition: {
+          ownerType: "PRODUCT",
+          namespace: "reviews",
+          key,
+          access: { storefront: "PUBLIC_READ" },
+        },
+      });
+      log(`reviews.${key}: storefront access`);
+    }
+  }
+  if (!current["custom.reviews"]) {
+    admin(CREATE_DEFINITION, {
+      definition: {
+        ownerType: "PRODUCT",
+        namespace: "custom",
+        key: "reviews",
+        name: "Reviews",
+        type: "list.metaobject_reference",
+        description:
+          "Published reviews, newest first. Kept in sync by the seed and the review form.",
+        validations: [
+          { name: "metaobject_definition_id", value: definitionId(def.type) },
+        ],
+        access: { storefront: "PUBLIC_READ" },
+      },
+    });
+    log("definition custom.reviews created");
+  }
+}
+
+function seedReviews(only) {
+  seedReviewDefinitions();
+  for (const [handle, reviews] of Object.entries(reviewsData.reviews)) {
+    if (only.length && !only.includes(handle)) continue;
+    const productId = admin(PRODUCT_ID_BY_HANDLE, { handle })
+      .productByIdentifier?.id;
+    if (!productId) throw new Error(`Reviews: product ${handle} missing`);
+
+    const sorted = [...reviews].sort((a, b) => b.date.localeCompare(a.date));
+    const ids = sorted.map((review, index) => {
+      const { metaobjectUpsert } = admin(ENTRY_UPSERT, {
+        handle: { type: "customer_review", handle: `${handle}-${index + 1}` },
+        metaobject: {
+          capabilities: { publishable: { status: "ACTIVE" } },
+          fields: [
+            { key: "product", value: productId },
+            {
+              key: "rating",
+              value: JSON.stringify({
+                value: String(review.rating),
+                scale_min: "1",
+                scale_max: "5",
+              }),
+            },
+            { key: "title", value: review.title },
+            { key: "body", value: review.body },
+            { key: "author", value: review.author },
+            { key: "date", value: review.date },
+          ],
+        },
+      });
+      return metaobjectUpsert.metaobject.id;
+    });
+
+    const average =
+      sorted.reduce((sum, review) => sum + review.rating, 0) / sorted.length;
+    admin(REVIEW_METAFIELDS_SET, {
+      metafields: [
+        {
+          ownerId: productId,
+          namespace: "custom",
+          key: "reviews",
+          type: "list.metaobject_reference",
+          value: JSON.stringify(ids),
+        },
+        {
+          ownerId: productId,
+          namespace: "reviews",
+          key: "rating",
+          type: "rating",
+          value: JSON.stringify({
+            value: average.toFixed(1),
+            scale_min: "1.0",
+            scale_max: "5.0",
+          }),
+        },
+        {
+          ownerId: productId,
+          namespace: "reviews",
+          key: "rating_count",
+          type: "number_integer",
+          value: String(sorted.length),
+        },
+      ],
+    });
+    log(`reviews ${handle}: ${sorted.length}, ${average.toFixed(1)}`);
+  }
+}
+
 // ----------------------------------------------------------------------- main
 
 const STEPS = [
@@ -878,6 +1086,7 @@ const STEPS = [
   "collections",
   "menus",
   "content",
+  "reviews",
 ];
 const args = process.argv.slice(2);
 const steps = args.filter((a) => STEPS.includes(a));
@@ -892,5 +1101,6 @@ for (const step of steps.length ? steps : STEPS) {
   if (step === "collections") await seedCollections();
   if (step === "menus") seedMenus();
   if (step === "content") seedContent();
+  if (step === "reviews") seedReviews(productFilter);
 }
 log("done");

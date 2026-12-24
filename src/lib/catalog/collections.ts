@@ -1,12 +1,12 @@
 import "server-only";
 
 import { gql, parseCollectionParams } from "@shopify/hydrogen";
-import type { ProductFilter as StorefrontApiProductFilter } from "@shopify/hydrogen/storefront-api-types";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
 import { IMAGE_FRAGMENT, PRODUCT_CARD_FRAGMENT } from "@/lib/catalog/fragments";
+import { toStorefrontFilters } from "@/lib/filter-shapes";
 import { staticStorefrontClient } from "@/lib/storefront-static";
 
 export const COLLECTION_PAGE_SIZE = 24;
@@ -122,7 +122,7 @@ export async function getCollectionPage(handle: string, search: string) {
         ...page,
         filters:
           browse.filters.length > 0
-            ? (browse.filters as StorefrontApiProductFilter[])
+            ? toStorefrontFilters(browse.filters)
             : undefined,
         sortKey: browse.sortKey,
         reverse: browse.reverse || undefined,

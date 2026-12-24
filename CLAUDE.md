@@ -12,7 +12,8 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). Homepage content: metaobject `landing_page` `home` with ordered section metaobjects (`scripts/seed/content.json`, read in `src/lib/catalog/content.ts`). A new section type needs a definition in `content.json`, a case in `toSection` and a component in `src/components/home/`.
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
 - Inventory lives at "Shop location" (`gid://shopify/Location/90019233941`), the only location in a delivery profile. Storefront `availableForSale` with `@inContext(country)` ignores stock at other locations, so stock elsewhere shows as sold out.
-- Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json` and `content.json`).
+- Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json`, `content.json` and `reviews.json`).
+- Reviews (no app): publishable metaobject `customer_review` (Draft = not shown). A product reads them through `custom.reviews` (list of references) plus `reviews.rating` / `reviews.rating_count`; whoever writes a review (seed now, review form later) must update all three. Parsing: `src/lib/reviews.ts`.
 - Legacy custom apps can no longer be created in the admin (since 2026-01-01). Webhooks go through a Dev Dashboard app.
 
 ## Stack and decisions

@@ -11,6 +11,7 @@ import type { CurrencyCode } from "@shopify/hydrogen/storefront-api-types";
 import { useEffect, useRef, type ChangeEvent, type Ref } from "react";
 
 import type { CollectionPageData } from "@/lib/catalog/collections";
+import { toHydrogenFilterInput } from "@/lib/filter-shapes";
 import { defaultLocale } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,17 @@ export function FilterGroup({
     (filter.presentation === "SWATCH" ||
       filter.values.some((value) => value.swatch?.color));
 
+  // A list that narrows nothing is hidden unless one of its values is
+  // applied: a single value (e.g. "Product type: Ceramics" inside Ceramics)
+  // or only zero counts under the current filters.
+  const hasActiveValue = filter.values.some((value) =>
+    isFilterInputActive(activeFilters, toHydrogenFilterInput(value.input)),
+  );
+  const selectable = filter.values.filter((value) => value.count > 0);
+  if (filter.type === "LIST" && !hasActiveValue && selectable.length < 2) {
+    return null;
+  }
+
   return (
     <fieldset className="border-border border-b pb-6">
       <legend className="mb-4 text-sm font-bold tracking-[0.08em] uppercase">
@@ -120,7 +132,8 @@ function CheckboxFilterValue({
   activeFilters: ProductFilter[];
   swatch: boolean;
 }) {
-  const entries = filterValueInputParamEntries(value.input);
+  const filterInput = toHydrogenFilterInput(value.input);
+  const entries = filterValueInputParamEntries(filterInput);
   if (entries.length !== 1) return null;
   const [{ name, value: paramValue }] = entries;
 
@@ -129,7 +142,7 @@ function CheckboxFilterValue({
       type="checkbox"
       name={name}
       value={paramValue}
-      checked={isFilterInputActive(activeFilters, value.input)}
+      checked={isFilterInputActive(activeFilters, filterInput)}
       onChange={(event) => {
         if (isMutuallyExclusive(filter) && event.currentTarget.checked) {
           uncheckSiblings(event.currentTarget);
@@ -143,7 +156,12 @@ function CheckboxFilterValue({
   if (swatch) {
     // Colour chip: the native checkbox stays focusable and checkable.
     return (
-      <label className="border-border bg-card peer-focus-visible:ring-ring has-[:checked]:border-espresso has-[:focus-visible]:ring-ring has-[:checked]:bg-cream flex cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-3 pl-1.5 text-sm has-[:focus-visible]:ring-2">
+      <label
+        className={cn(
+          "border-border bg-card has-[:checked]:border-espresso has-[:focus-visible]:ring-ring has-[:checked]:bg-cream flex cursor-pointer items-center gap-2 rounded-full border py-1.5 pr-3 pl-1.5 text-sm has-[:focus-visible]:ring-2",
+          value.count === 0 && "opacity-50",
+        )}
+      >
         {input}
         <span
           aria-hidden="true"
@@ -157,7 +175,12 @@ function CheckboxFilterValue({
   }
 
   return (
-    <label className="flex cursor-pointer items-center gap-3 text-sm">
+    <label
+      className={cn(
+        "flex cursor-pointer items-center gap-3 text-sm",
+        value.count === 0 && "opacity-50",
+      )}
+    >
       {input}
       <span className="flex-1">{value.label}</span>
       <span className="text-muted-foreground text-xs">{value.count}</span>

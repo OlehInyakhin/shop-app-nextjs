@@ -8,7 +8,7 @@ npm run seed                                  # all steps
 npm run seed -- products everyday-mug         # one step, optionally some product handles
 ```
 
-Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collections`, `menus`, `content`.
+Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collections`, `menus`, `content`, `reviews`.
 
 - `definitions`: enables `shopify.color-pattern` and creates the `custom.*` product metafield definitions (Storefront read access).
 - `glazes`: upserts `shopify--color-pattern` metaobjects. These are the swatches behind the `Glaze` option.
@@ -17,6 +17,7 @@ Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collecti
 - `collections`: deletes and recreates each collection (new IDs), so rerun `menus` and `content` after it. Collections marked `hidden` are not published.
 - `menus`: rewrites `main-menu` and `footer`.
 - `content`: creates or syncs the metaobject definitions in `content.json` (Storefront read access) and upserts the entries by handle. The homepage is the `landing_page` entry `home`: its `sections` field lists section metaobjects (`section_hero`, `section_collections`, `section_products`, `section_features`, `section_faq`) that the store owner can reorder, add or remove in the admin. References are written by handle (collections) or inline (items, sections). A field type cannot change in place: delete the definition in the admin first. A hero image is uploaded as a file; a changed image leaves the old file in Files.
+- `reviews`: demo reviews from `reviews.json` as `customer_review` metaobjects (`product_review` is reserved by Shopify). The definition is publishable: only Active entries reach the Storefront API, so Draft is the moderation queue. Per product it writes `custom.reviews` (review references, newest first; Storefront cannot filter metaobjects by field) and the standard `reviews.rating` / `reviews.rating_count`. Entries are upserted as `{product}-{n}`; pass product handles to limit the step. Removing reviews from the json does not delete the old entries.
 
 `explore.mjs` runs one-off Admin queries: `node scripts/seed/explore.mjs '{ shop { name } }'`.
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { CartProviders } from "@/components/providers/cart-providers";
 import { manrope } from "@/lib/fonts";
 import { site } from "@/lib/site";
 
@@ -19,6 +20,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${manrope.variable} h-full antialiased`}>
+      <head>
+        {/* Shopify Standard Actions: the cart store sends cart changes through
+            it. ShopifyScripts (analytics, phase 6) will include it. */}
+        <script
+          type="module"
+          src="https://cdn.shopify.com/storefront/standard-actions.js"
+          async
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
@@ -26,11 +36,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Header />
-        <main id="main" className="flex flex-1 flex-col">
-          {children}
-        </main>
-        <Footer />
+        <CartProviders>
+          <Header />
+          <main id="main" className="flex flex-1 flex-col">
+            {children}
+          </main>
+          <Footer />
+        </CartProviders>
       </body>
     </html>
   );

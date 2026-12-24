@@ -1,15 +1,12 @@
 import { getStandardRoute } from "@shopify/hydrogen";
-import { ShoppingBag } from "lucide-react";
-import Link from "next/link";
 
+import { CartLink } from "@/components/layout/cart-link";
 import { Logo } from "@/components/layout/logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { DesktopNav } from "@/components/layout/nav-links";
-import { buttonVariants } from "@/components/ui/button";
 import { getMenu } from "@/lib/catalog/menus";
 import { routeTemplates } from "@/lib/route-templates";
 import { site } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 export async function Header() {
   const links = await getMenu(site.menus.main);
@@ -22,19 +19,7 @@ export async function Header() {
         <div className="flex flex-1 justify-center">
           <DesktopNav links={links} />
         </div>
-        {/* The cart drawer and line count arrive with the cart (phase 5). */}
-        <Link
-          href={getStandardRoute(routeTemplates, "cart", {})}
-          // No prefetch until the /cart route exists (phase 5).
-          prefetch={false}
-          aria-label="Cart"
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "icon-lg" }),
-            "rounded-full",
-          )}
-        >
-          <ShoppingBag className="size-5" />
-        </Link>
+        <CartLink href={getStandardRoute(routeTemplates, "cart", {})} />
       </div>
     </header>
   );

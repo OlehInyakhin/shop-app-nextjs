@@ -236,24 +236,28 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 
 Нотатки:
 
-- Storefront зараз віддає лише фільтри Availability і Price. Глазур (свотчі), тип товару, обсмаження з'являться після налаштування фільтрів у застосунку **Shopify Search & Discovery** (адмінка, публічного API немає) — код рендерить їх автоматично.
+- Фільтри налаштовані в **Shopify Search & Discovery** (2026-12-24, лише через адмінку: Admin API не має мутацій для фільтрів). Порядок: Product type, Color, Roast level, Size, Grind, Price, Availability. «Color» — це category metafield `shopify.color-pattern`, згрупований за кольором таксономії (Blue = Cobalt + Ocean), окремого джерела «Glaze» Search & Discovery не пропонує.
+- Баг Hydrogen 2026.10.5: Storefront повертає `taxonomyMetafield: {namespace, key, value}`, а collection-хелпери Hydrogen працюють з `{key: "namespace.key"}`. Адаптер — `src/lib/filter-shapes.ts`; прибрати, коли Hydrogen виправить.
+- Групи фільтрів, що нічого не звужують (одне значення або лише нулі), ховаються, якщо не вибрані.
 - Partial Prefetching вимагає читати `params` всередині `<Suspense>`, тож невідома колекція й далі віддає 404-UI з HTTP 200 (обмеження фази 1, вирішувати у фазі 7).
 - Контент і каталог кешуються на години (`cacheLife("hours")`); зміни в адмінці до фази 8 (webhooks) видно лише після рестарту dev-сервера або закінчення кешу.
 
 ### Фаза 4. PDP (≈2 дні)
 
-- [ ] Skill `hydrogen-variant-form`: `getSelectedProductOptions`, `selectedOrFirstAvailableVariant`, `adjacentVariants`, синхронізація з URL, swatches
-- [ ] Галерея на `next/image` з Shopify CDN (`remotePatterns`)
-- [ ] Ціна, compare-at, наявність; `Add to cart` заблоковано для недоступного варіанта
-- [ ] Gift card / selling plans: коректна поведінка (без підписок у MVP)
-- [ ] Metafields на PDP (походження, смакові ноти, об'єм тощо)
+- [x] Skill `hydrogen-variant-form`: `getSelectedProductOptions`, `selectedOrFirstAvailableVariant`, `adjacentVariants`, синхронізація з URL (`router.replace`, без скролу), опції — GET-посилання (працюють без JS), swatches глазурі, sold out закреслено, але клікабельно
+- [x] Галерея на `next/image` (custom loader): зображення обраного варіанта + мініатюри
+- [x] Ціна, compare-at, наявність; `Add to cart` через `canAddToCart` (Add to cart / Select options / Sold out), кількість, помилки корзини; `CartProvider` у layout + Standard Actions script; лічильник корзини в header
+- [ ] Gift card / selling plans: коректна поведінка (без підписок у MVP). Зараз: товари з тегом `gift` → 404, `isGiftCard` і `requiresSellingPlan` читаються; самого gift card товару в сторі ще немає
+- [x] Metafields на PDP (походження, смакові ноти, об'єм тощо) + `descriptionHtml`
 - [ ] Фіксований бандл: склад набору на PDP
+- [x] Відгуки без додатка (рішення 2026-12-24): metaobject `customer_review` (`product_review` зарезервований Shopify; товар, оцінка, заголовок, текст, автор, дата), модерація — вбудований статус Active/Draft (publishable); товар посилається на відгуки через `custom.reviews`, бо Storefront не фільтрує metaobjects за полем; середня оцінка й кількість — у стандартні `reviews.rating` / `reviews.rating_count`. Зроблено: 18 демо-відгуків для 8 товарів (крок сиду `reviews`), блок на PDP + рейтинг біля заголовка, зірки на картках. Залишилось (не MVP): форма «залишити відгук» — після Dev Dashboard app (Admin-токен, той самий додаток, що для webhooks у фазі 8); «verified buyer» — через Customer Account API
 
 ### Фаза 5. Корзина і checkout (≈2 дні)
 
 - [ ] Skill `hydrogen-cart-ui`: `AppShell` + `CartProvider` + `useSuspenseCart`
 - [ ] `/cart` з progressive enhancement (працює без JS)
 - [ ] Skill `hydrogen-cart-drawer`: drawer у layout, a11y (focus trap, `aria-live`)
+- [ ] Quick add (рішення 2026-12-24): кнопка на `ProductCard`. Один варіант → додає одразу й відкриває drawer; кілька варіантів → діалог з тим самим variant form, що на PDP (`ProductView context="dialog"`)
 - [ ] Додавання, зміна кількості, видалення, discount code
 - [ ] Перехід на `cart.checkoutUrl`
 - [ ] Подарунки за тирами: прогрес-бар, автододавання/видалення gift-лінії, бейдж «Gift» (розділ 4.1)
@@ -289,21 +293,21 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 
 ## 6. Повна версія (після MVP)
 
-| Блок          | Що                                                                               | Інструмент                                       |
-| ------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Акаунти       | логін (Customer Account API, OAuth), профіль, історія замовлень, адреси          | skill `hydrogen-customer-account`                |
-| Пошук         | predictive search у header, сторінка `/search` з фільтрами                       | `hydrogen-predictive-search`, collection browser |
-| Markets       | US/CA, валюти, локалі (`/en-ca`), перемикач країни                               | `hydrogen-markets`                               |
-| Checkout UX   | Shop Pay / accelerated checkout на PDP і в корзині                               | `hydrogen-shop-pay`                              |
-| Корзина+      | нотатки, атрибути, upsell (`productRecommendations`), free shipping bar          | `hydrogen-cart-metafields`                       |
-| Бандли+       | mix & match бокси, add-ons (упаковка, листівка)                                  | Cart Transform function, `parentRelationship`    |
-| Підписки      | кава за підпискою (selling plans)                                                | Shopify Subscriptions app                        |
-| Контент       | metaobjects для інших сторінок, draft mode preview                               | Storefront API metaobjects, Next `draftMode`     |
-| Engagement    | wishlist, reviews (через app), back-in-stock                                     | сторонні apps / metafields                       |
-| Observability | Sentry / OpenTelemetry через `instrumentation.ts`, логування помилок Shopify     | —                                                |
-| Performance   | `experimental.turbopackRustReactCompiler`, partial prefetching, view transitions | Next 16.5                                        |
-| Безпека       | CSP через Hydrogen request handlers                                              | `hydrogen-request-handlers`                      |
-| Тулінг        | ESLint 10, TypeScript 7 (native), `@types/node` під Node 24                      | після сумісності з `eslint-config-next`          |
+| Блок          | Що                                                                                | Інструмент                                       |
+| ------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Акаунти       | логін (Customer Account API, OAuth), профіль, історія замовлень, адреси           | skill `hydrogen-customer-account`                |
+| Пошук         | predictive search у header, сторінка `/search` з фільтрами                        | `hydrogen-predictive-search`, collection browser |
+| Markets       | US/CA, валюти, локалі (`/en-ca`), перемикач країни                                | `hydrogen-markets`                               |
+| Checkout UX   | Shop Pay / accelerated checkout на PDP і в корзині                                | `hydrogen-shop-pay`                              |
+| Корзина+      | нотатки, атрибути, upsell (`productRecommendations`), free shipping bar           | `hydrogen-cart-metafields`                       |
+| Бандли+       | mix & match бокси, add-ons (упаковка, листівка)                                   | Cart Transform function, `parentRelationship`    |
+| Підписки      | кава за підпискою (selling plans)                                                 | Shopify Subscriptions app                        |
+| Контент       | metaobjects для інших сторінок, draft mode preview                                | Storefront API metaobjects, Next `draftMode`     |
+| Engagement    | wishlist, форма відгуків (metaobjects, фаза 4 + Dev Dashboard app), back-in-stock | metaobjects / metafields                         |
+| Observability | Sentry / OpenTelemetry через `instrumentation.ts`, логування помилок Shopify      | —                                                |
+| Performance   | `experimental.turbopackRustReactCompiler`, partial prefetching, view transitions  | Next 16.5                                        |
+| Безпека       | CSP через Hydrogen request handlers                                               | `hydrogen-request-handlers`                      |
+| Тулінг        | ESLint 10, TypeScript 7 (native), `@types/node` під Node 24                       | після сумісності з `eslint-config-next`          |
 
 ## 7. Відкриті питання
 

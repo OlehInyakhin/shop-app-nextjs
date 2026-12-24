@@ -30,6 +30,12 @@ export const PRODUCT_CARD_FRAGMENT = gql(
         currencyCode
       }
     }
+    rating: metafield(namespace: "reviews", key: "rating") {
+      value
+    }
+    ratingCount: metafield(namespace: "reviews", key: "rating_count") {
+      value
+    }
     compareAtPriceRange {
       minVariantPrice {
         amount
