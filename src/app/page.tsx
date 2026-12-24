@@ -68,7 +68,7 @@ export default async function Home() {
   }));
 
   return (
-    <main className="flex flex-1 flex-col bg-white">
+    <div className="flex flex-1 flex-col bg-white">
       <section className="relative min-h-[calc(100vh-100px)] overflow-hidden">
         <Image
           src="/figma/home/hero-bg.png"
@@ -270,6 +270,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

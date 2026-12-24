@@ -556,7 +556,7 @@ async function seedCollections() {
     if (existing) admin(COLLECTION_DELETE, { id: existing.id });
 
     const inclusion = c.rules
-      ? { matchType: "ALL", conditions: c.rules.map(conditionFor) }
+      ? { matchType: c.match ?? "ALL", conditions: c.rules.map(conditionFor) }
       : {
           selections: c.products.map((h) => {
             if (!products[h])

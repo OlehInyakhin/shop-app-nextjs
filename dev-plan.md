@@ -204,13 +204,16 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - Неіснуючий handle віддає 404-UI з `noindex`, але HTTP 200: `notFound()` викликається всередині `<Suspense>` після старту стріму. Вирішувати у фазі 7.
 - `/admin` редиректить клієнтським `NEXT_REDIRECT` зі стріму, не 30x (обмеження `redirect()` у Next).
 
-### Фаза 2. App shell і дизайн-система (≈1–2 дні)
+### Фаза 2. App shell і дизайн-система ✅ (2026-12-23)
 
-- [ ] Дизайн-токени у `globals.css` (`@theme`) за розділом 4.2; Manrope через `next/font`
-- [ ] `layout.tsx` як статичний shell, metadata
-- [ ] Header (меню з Shopify `menu(handle)` → локальні роути, кнопка корзини), Footer, mobile nav (`Sheet`)
-- [ ] shadcn: `Sheet`, `Dialog`, `Skeleton`, `Badge`, `Input`, `Select`
-- [ ] `loading.tsx` / skeleton-и, `not-found.tsx`, `error.tsx`, `global-error.tsx`
+- [x] Дизайн-токени у `globals.css` (`@theme`) за розділом 4.2: еспресо / крем / paper, радіуси `rounded-card` (20px) і `rounded-sheet` (40px), утиліта `container-page`; Manrope через `next/font` (`src/lib/fonts.ts`)
+- [x] `layout.tsx` як статичний shell: metadata з `src/lib/site.ts`, skip link, єдиний `<main id="main">`
+- [x] Header (меню `main-menu` з Shopify → локальні роути через `getStandardRoute`, `src/lib/catalog/menus.ts`), Footer (`footer`-меню), mobile nav на `Sheet`, кнопка корзини (`/cart` з'явиться у фазі 5)
+- [x] shadcn: `Sheet`, `Dialog`, `Skeleton`, `Badge`, `Input`, `Select`; розмір кнопки `pill` для CTA
+- [x] `loading.tsx` (skeleton сітки), `not-found.tsx`, `error.tsx` (`retry`), `global-error.tsx`
+- [x] «Shop all» — smart-колекція `all` у сиді (Storefront не має вбудованої)
+
+Що лишилось на фазу 3: головна ще на старому макеті Funiro; картки товарів і заголовок колекції (`h2` замість `h1`) — старі; LCP-картинка без `loading="eager"`.
 
 ### Фаза 1.5. Каталог у сторі (≈1 день)
 

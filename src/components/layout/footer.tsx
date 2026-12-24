@@ -1,64 +1,77 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 
-export function Footer() {
+import { Logo } from "@/components/layout/logo";
+import { getMenu } from "@/lib/catalog/menus";
+import { site } from "@/lib/site";
+
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
+export async function Footer() {
+  const [links, year] = await Promise.all([
+    getMenu(site.menus.footer),
+    getCurrentYear(),
+  ]);
+
   return (
-    <footer id="footer" className="mt-auto border-t border-black/17 bg-white">
-      <div className="mx-auto max-w-[1240px] px-6 pt-12 pb-10">
-        <div className="flex flex-col gap-12 lg:flex-row lg:justify-between">
-          <div className="max-w-[285px]">
-            <p className="text-2xl font-bold text-black">Funiro.</p>
-            <p className="mt-12 text-base leading-6 text-[#9f9f9f]">
-              400 University Drive Suite 200 Coral Gables,
-              <br />
-              FL 33134 USA
-            </p>
-          </div>
-
-          <div className="grid gap-10 text-base sm:grid-cols-3 sm:gap-18">
-            <div className="space-y-7">
-              <p className="text-[#9f9f9f]">Links</p>
-              <div className="flex flex-col gap-7 font-medium text-black">
-                <Link href="/">Home</Link>
-                <Link href="/#featured-products">Shop</Link>
-                <Link href="/#inspiration">About</Link>
-                <Link href="#footer">Contact</Link>
-              </div>
-            </div>
-
-            <div className="space-y-7">
-              <p className="text-[#9f9f9f]">Help</p>
-              <div className="flex flex-col gap-7 font-medium text-black">
-                <p>Payment Options</p>
-                <p>Returns</p>
-                <p>Privacy Policies</p>
-              </div>
-            </div>
-
-            <div className="space-y-7">
-              <p className="text-[#9f9f9f]">Newsletter</p>
-              <form className="flex flex-wrap items-start gap-3 text-sm">
-                <label className="min-w-[200px] border-b border-black pb-1 text-[#9f9f9f]">
-                  <span className="sr-only">Email</span>
-                  <input
-                    type="email"
-                    placeholder="Enter Your Email Address"
-                    className="w-full border-0 bg-transparent p-0 text-sm outline-none placeholder:text-[#9f9f9f]"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="border-b border-black pb-1 text-sm font-medium tracking-[0.02em] text-black uppercase"
-                >
-                  Subscribe
-                </button>
-              </form>
-            </div>
-          </div>
+    <footer className="bg-espresso text-cream rounded-t-sheet mt-16 lg:mt-24">
+      <div className="container-page grid gap-12 py-14 md:grid-cols-[1.4fr_1fr] lg:py-20">
+        <div className="max-w-sm space-y-4">
+          <Logo className="[&>span]:bg-cream [&>span]:text-espresso" />
+          <p className="text-cream/85 text-base leading-7">{site.tagline}</p>
         </div>
 
-        <div className="mt-12 border-t border-[#d9d9d9] pt-9">
-          <p className="text-base text-black">
-            2023 furino. All rights reverved
+        {links.length ? (
+          <nav aria-label="Footer">
+            <h2 className="text-cream/70 text-xs font-bold tracking-[0.14em] uppercase">
+              Shop
+            </h2>
+            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+              {links.map((link) => (
+                <li key={link.id}>
+                  {link.external ? (
+                    <a
+                      href={link.href}
+                      rel="noopener"
+                      target="_blank"
+                      className="font-semibold underline-offset-4 hover:underline"
+                    >
+                      {link.title}
+                    </a>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      className="font-semibold underline-offset-4 hover:underline"
+                    >
+                      {link.title}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+      </div>
+
+      <div className="container-page">
+        <div className="border-cream/15 text-cream/70 flex flex-col gap-2 border-t py-6 text-sm sm:flex-row sm:justify-between">
+          <p>
+            © {year} {site.name}
+          </p>
+          <p>
+            Photos:{" "}
+            <a
+              href="https://unsplash.com"
+              rel="noopener"
+              target="_blank"
+              className="underline underline-offset-4"
+            >
+              Unsplash
+            </a>
           </p>
         </div>
       </div>

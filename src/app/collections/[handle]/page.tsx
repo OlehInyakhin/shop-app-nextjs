@@ -24,7 +24,7 @@ export default function CollectionPage(
   props: PageProps<"/collections/[handle]">,
 ) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-14">
+    <div className="container-page flex flex-1 flex-col py-12 lg:py-16">
       <Suspense
         fallback={
           <div className="text-muted-foreground text-sm">
@@ -34,7 +34,7 @@ export default function CollectionPage(
       >
         <CollectionContent params={props.params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 

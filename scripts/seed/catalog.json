@@ -578,6 +578,17 @@
 
   "collections": [
     {
+      "handle": "all",
+      "title": "Shop all",
+      "image": "cup-window",
+      "description": "<p>Every coffee and every piece of stoneware we make.</p>",
+      "match": "ANY",
+      "rules": [
+        { "column": "TYPE", "relation": "EQUALS", "condition": "Coffee" },
+        { "column": "TYPE", "relation": "EQUALS", "condition": "Ceramics" }
+      ]
+    },
+    {
       "handle": "coffee",
       "title": "Coffee",
       "image": "beans-pile",
@@ -653,9 +664,9 @@
       "handle": "footer",
       "title": "Footer menu",
       "items": [
-        { "title": "Search", "type": "SEARCH" },
         { "title": "Coffee", "type": "COLLECTION", "collection": "coffee" },
         { "title": "Ceramics", "type": "COLLECTION", "collection": "ceramics" },
+        { "title": "Brewing", "type": "COLLECTION", "collection": "brewing" },
         { "title": "Shop all", "type": "CATALOG" }
       ]
     }

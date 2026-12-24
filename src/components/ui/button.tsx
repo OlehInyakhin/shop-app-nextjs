@@ -31,6 +31,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // Brand call-to-action: full pill (dev-plan.md, section 4.2).
+        pill: "h-11 gap-2 rounded-full px-6 text-sm font-semibold",
       },
     },
     defaultVariants: {

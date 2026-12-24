@@ -1,31 +1,43 @@
 "use client";
 
-export default function Error({
+import Link from "next/link";
+import { useEffect } from "react";
+
+import { StatusMessage } from "@/components/shared/status-message";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  // Server errors reach the client without their message; the digest matches
+  // the server log entry.
+  const digest =
+    error instanceof Error && "digest" in error ? String(error.digest) : "";
+
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-6xl flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-      <p className="text-muted-foreground text-sm">Error</p>
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Something went wrong
-      </h1>
-      <p className="text-muted-foreground max-w-md">
-        We could not load this page. Please try again.
-      </p>
-      {error.digest ? (
-        <p className="text-muted-foreground text-xs">Ref: {error.digest}</p>
-      ) : null}
-      <button
-        type="button"
-        onClick={reset}
-        className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium"
-      >
+    <StatusMessage
+      code="Error"
+      title="Something went wrong"
+      description={`We could not load this page. Please try again.${digest ? ` Ref: ${digest}` : ""}`}
+    >
+      <Button size="pill" onClick={retry}>
         Try again
-      </button>
-    </main>
+      </Button>
+      <Link
+        href="/"
+        className={cn(buttonVariants({ variant: "outline", size: "pill" }))}
+      >
+        Back to home
+      </Link>
+    </StatusMessage>
   );
 }

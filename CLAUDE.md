@@ -9,7 +9,7 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Dev store: `nextjs-headless-store-bgs2ipvn.myshopify.com` (admin: `https://admin.shopify.com/store/nextjs-headless-store-bgs2ipvn`), shop ID `80046325909`.
 - Markets: US, CA. Currencies: USD, CAD. Language: EN. Storefront password-protected (dev store).
 - Storefront API version: `2026-10`, pinned by the installed `@shopify/hydrogen` (2026.10.x). Shopify drops versions after ~12 months: upgrading Hydrogen is how the API version moves.
-- Content is still the default dev-store snowboards; the homepage design is a furniture store (open question in `dev-plan.md`).
+- Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). The homepage still uses the old furniture layout until phase 3.
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
 - Inventory lives at "Shop location" (`gid://shopify/Location/90019233941`), the only location in a delivery profile. Storefront `availableForSale` with `@inContext(country)` ignores stock at other locations, so stock elsewhere shows as sold out.
 - Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json`).
@@ -49,6 +49,9 @@ Canonical Hydrogen names: `NEXT_PUBLIC_STORE_DOMAIN`, `NEXT_PUBLIC_STOREFRONT_AP
 - Pre-commit (Husky) runs `format:check`, `lint`, `typecheck`. Run all three plus `build` before calling a phase done.
 
 ## Conventions
+
+- Navigation hooks (`usePathname` etc.) in client components that render on dynamic routes go inside `<Suspense>` with a static fallback (see `src/components/layout/nav-links.tsx`), otherwise Cache Components prerendering fails.
+- `npx shadcn add` can generate `import { cn } from "cn"` and install the unrelated `cn` package: change the import to `@/lib/utils` and uninstall it. Merge `buttonVariants(...)` classes with `cn()` when overriding.
 
 - Code, comments, commit messages, UI copy: English.
 - Server Components by default; `"use client"` only for interactive leaves.

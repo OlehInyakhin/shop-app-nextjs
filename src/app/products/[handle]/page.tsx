@@ -28,7 +28,7 @@ export async function generateMetadata(
 
 export default function ProductPage(props: PageProps<"/products/[handle]">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-6 py-14 lg:flex-row lg:items-start">
+    <div className="container-page flex flex-1 flex-col gap-10 py-12 lg:flex-row lg:items-start lg:py-16">
       <Suspense
         fallback={
           <div className="text-muted-foreground text-sm">Loading product…</div>
@@ -36,7 +36,7 @@ export default function ProductPage(props: PageProps<"/products/[handle]">) {
       >
         <ProductContent params={props.params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
