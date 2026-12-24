@@ -8,4 +8,8 @@ export const site = {
     main: "main-menu",
     footer: "footer",
   },
+  /** Handles of `landing_page` metaobjects (scripts/seed/content.json). */
+  landingPages: {
+    home: "home",
+  },
 } as const;

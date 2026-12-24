@@ -8,14 +8,15 @@ npm run seed                                  # all steps
 npm run seed -- products everyday-mug         # one step, optionally some product handles
 ```
 
-Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collections`, `menus`.
+Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collections`, `menus`, `content`.
 
 - `definitions`: enables `shopify.color-pattern` and creates the `custom.*` product metafield definitions (Storefront read access).
 - `glazes`: upserts `shopify--color-pattern` metaobjects. These are the swatches behind the `Glaze` option.
 - `products`: runs `productSet` by handle, so rerunning updates products in place. Media are replaced on every run. It also sets metafields and publishes to the Headless channel. Stock from `productSet` applies only to new products.
 - `stock`: keeps inventory only at `location` ("Shop location") and sets quantities. Storefront checks availability per market (`@inContext(country)`) and counts only locations that a delivery profile ships from. Stock at "My Custom Location" makes everything show as sold out.
-- `collections`: deletes and recreates each collection (new IDs), so rerun `menus` after it. Collections marked `hidden` are not published.
+- `collections`: deletes and recreates each collection (new IDs), so rerun `menus` and `content` after it. Collections marked `hidden` are not published.
 - `menus`: rewrites `main-menu` and `footer`.
+- `content`: creates or syncs the metaobject definitions in `content.json` (Storefront read access) and upserts the entries by handle. The homepage is the `landing_page` entry `home`: its `sections` field lists section metaobjects (`section_hero`, `section_collections`, `section_products`, `section_features`, `section_faq`) that the store owner can reorder, add or remove in the admin. References are written by handle (collections) or inline (items, sections). A field type cannot change in place: delete the definition in the admin first. A hero image is uploaded as a file; a changed image leaves the old file in Files.
 
 `explore.mjs` runs one-off Admin queries: `node scripts/seed/explore.mjs '{ shop { name } }'`.
 

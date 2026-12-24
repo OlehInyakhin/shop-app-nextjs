@@ -4,4 +4,5 @@ export const cacheTags = {
   collections: "collections",
   collection: (handle: string) => `collection:${handle}`,
   menus: "menus",
+  content: "content",
 } as const;

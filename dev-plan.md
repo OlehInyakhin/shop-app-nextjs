@@ -213,7 +213,7 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [x] `loading.tsx` (skeleton сітки), `not-found.tsx`, `error.tsx` (`retry`), `global-error.tsx`
 - [x] «Shop all» — smart-колекція `all` у сиді (Storefront не має вбудованої)
 
-Що лишилось на фазу 3: головна ще на старому макеті Funiro; картки товарів і заголовок колекції (`h2` замість `h1`) — старі; LCP-картинка без `loading="eager"`.
+Що лишалось на фазу 3 (закрито у фазі 3): головна на старому макеті Funiro; старі картки; заголовок колекції `h2`; LCP-картинка без `loading="eager"`.
 
 ### Фаза 1.5. Каталог у сторі (≈1 день)
 
@@ -226,12 +226,19 @@ SHOPIFY_WEBHOOK_SECRET=""                # client secret Dev Dashboard app (HMAC
 - [ ] Фіксований бандл (після встановлення Shopify Bundles)
 - [ ] Порядок у ручних колекціях не береться з `selections`; виставити через `collectionReorderProducts`
 
-### Фаза 3. Головна і колекції (≈2 дні)
+### Фаза 3. Головна і колекції ✅ (2026-12-24)
 
-- [ ] Home із секцій на metaobjects: hero, featured collections, featured products (без хардкоду зображень)
-- [ ] `collections/[handle]`: skill `hydrogen-collection-browser` (сортування, фільтри у URL, пагінація)
-- [ ] `ProductCard` (ціна, compare-at, sold out), `ProductGrid`, empty states
-- [ ] `generateStaticParams` для топ-колекцій
+- [x] Home із секцій на metaobjects: `landing_page` `home` → список секцій (`list.mixed_reference`): hero, плитки колекцій, підбірка товарів з колекції, «Чому ми», FAQ (`<details>`). Власник переставляє/додає секції в адмінці. Сид: крок `content` (`scripts/seed/content.json`), читання: `src/lib/catalog/content.ts`. Старий Funiro і `public/figma` видалено
+- [x] `collections/[handle]`: skill `hydrogen-collection-browser`: `CollectionProvider`, GET-форма з `action` (працює без JS), фільтри з `FilterValue.input`, кольорові чипи для swatch-фільтрів, ціна з debounce, чипи активних фільтрів, сортування, курсорна пагінація посиланнями
+- [x] `ProductCard`: тонований фон з глазурі (swatch обраного варіанта), «From» для діапазону цін, compare-at, Sold out / Sale, свотчі; `ProductView` для аналітики; LCP: перші 4 картки eager, hero `preload`. `ProductGrid`, empty states (порожня колекція / нічого не знайдено за фільтрами). Заголовок колекції — `h1`
+- [x] `generateStaticParams` для колекцій (+ metadata на build), handles товарів без подарунків
+- [x] `next/image` через custom loader на CDN Shopify (`width=`), без Next optimizer
+
+Нотатки:
+
+- Storefront зараз віддає лише фільтри Availability і Price. Глазур (свотчі), тип товару, обсмаження з'являться після налаштування фільтрів у застосунку **Shopify Search & Discovery** (адмінка, публічного API немає) — код рендерить їх автоматично.
+- Partial Prefetching вимагає читати `params` всередині `<Suspense>`, тож невідома колекція й далі віддає 404-UI з HTTP 200 (обмеження фази 1, вирішувати у фазі 7).
+- Контент і каталог кешуються на години (`cacheLife("hours")`); зміни в адмінці до фази 8 (webhooks) видно лише після рестарту dev-сервера або закінчення кешу.
 
 ### Фаза 4. PDP (≈2 дні)
 

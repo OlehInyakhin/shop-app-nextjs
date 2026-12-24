@@ -9,10 +9,10 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Dev store: `nextjs-headless-store-bgs2ipvn.myshopify.com` (admin: `https://admin.shopify.com/store/nextjs-headless-store-bgs2ipvn`), shop ID `80046325909`.
 - Markets: US, CA. Currencies: USD, CAD. Language: EN. Storefront password-protected (dev store).
 - Storefront API version: `2026-10`, pinned by the installed `@shopify/hydrogen` (2026.10.x). Shopify drops versions after ~12 months: upgrading Hydrogen is how the API version moves.
-- Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). The homepage still uses the old furniture layout until phase 3.
+- Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). Homepage content: metaobject `landing_page` `home` with ordered section metaobjects (`scripts/seed/content.json`, read in `src/lib/catalog/content.ts`). A new section type needs a definition in `content.json`, a case in `toSection` and a component in `src/components/home/`.
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
 - Inventory lives at "Shop location" (`gid://shopify/Location/90019233941`), the only location in a delivery profile. Storefront `availableForSale` with `@inContext(country)` ignores stock at other locations, so stock elsewhere shows as sold out.
-- Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json`).
+- Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json` and `content.json`).
 - Legacy custom apps can no longer be created in the admin (since 2026-01-01). Webhooks go through a Dev Dashboard app.
 
 ## Stack and decisions
@@ -26,13 +26,13 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
   - `src/proxy.ts`: `handleShopifyRoutes` with cart handlers. `src/app/not-found.tsx`: `handleShopifyRedirects`.
   - Links to products/collections via `getStandardRoute(routeTemplates, ...)`, prices via `formatPrice` in `src/lib/money.ts`.
 - Hydrogen agent skills live in `.claude/skills/hydrogen-*` (mirrored in `.agents/skills` for other agents). Use them over memory or blog posts: they match the installed version. Never edit or reformat them (they are in `.prettierignore`); after a Hydrogen upgrade run `npm run skills:sync`. On Windows the sync can fail with `EPERM` while the IDE holds a lock: rerun it. `npx @shopify/hydrogen setup` fails on Windows (`spawn npm ENOENT`): install with npm and sync instead.
-- UI: Tailwind v4 (tokens in `src/app/globals.css` `@theme`), shadcn/ui style `base-nova` on Base UI (`npx shadcn add <component>`), `lucide-react` icons. Images via `next/image` from `cdn.shopify.com`.
+- UI: Tailwind v4 (tokens in `src/app/globals.css` `@theme`), shadcn/ui style `base-nova` on Base UI (`npx shadcn add <component>`), `lucide-react` icons. Images via `next/image` with a custom loader (`src/lib/shopify-image-loader.ts`): Shopify's CDN resizes with `width=`, the Next.js optimizer is not used.
 - Cart: Hydrogen cart handlers + `CartProvider`, cart ID in a cookie. No zustand, no client-side persistence of cart data.
 
 ## Caching rules
 
 - Catalog reads (products, collections, menus): `"use cache"` + `cacheLife(...)` + `cacheTag(...)`, using the static `private_no_buyer_context` client. Never call `headers()`, `cookies()` or read `searchParams` inside them.
-- Tags: `products`, `product:{handle}`, `collections`, `collection:{handle}`, `menus`.
+- Tags: `products`, `product:{handle}`, `collections`, `collection:{handle}`, `menus`, `content` (metaobject pages).
 - Cart and customer data: request-scoped client, never cached.
 - Invalidation: `revalidateTag(tag, "max")` from the webhook route. The one-argument `revalidateTag(tag)` is deprecated. `updateTag` only in Server Actions. No route segment `revalidate` exports.
 - Pass search params into `use cache` functions as a string, not `URLSearchParams`.
@@ -58,5 +58,7 @@ Canonical Hydrogen names: `NEXT_PUBLIC_STORE_DOMAIN`, `NEXT_PUBLIC_STOREFRONT_AP
 - Async request APIs: `await params` / `await searchParams` (`PageProps<"/route">`, `LayoutProps<"/">` global helpers).
 - Missing Shopify resource → `notFound()`. GraphQL errors → throw (handled by `error.tsx`), never render an empty page silently.
 - Known gap: `notFound()` inside `<Suspense>` streams the 404 UI with HTTP 200 (+ `noindex`). Fix planned in phase 7.
+- Partial Prefetching: never `await params` / `searchParams` at the top of a page. Pass the promise to a child inside `<Suspense>` (instant-navigation validation fails otherwise, even with `generateStaticParams`). See `src/app/collections/[handle]/page.tsx`.
+- Collection browsing follows the `hydrogen-collection-browser` skill: `CollectionProvider` + GET form with explicit `action`, filter params from `FilterValue.input` through `serializeCollectionParams`, cursor pagination as links. The server grid is passed into the client browser as `children`.
 - `robots.txt` / `sitemap.xml` are excluded from the proxy matcher so they stay publicly cacheable.
 - Temporary files go to the scratchpad, not the repo.

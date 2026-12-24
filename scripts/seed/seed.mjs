@@ -2,10 +2,10 @@
 //
 //   node scripts/seed/seed.mjs [step...]
 //
-// Steps: definitions, glazes, products, stock, collections, menus (default:
-// all, in that order). Products are upserted by handle (productSet), so a rerun
-// updates them in place; collections are recreated, so rerun menus after
-// collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
+// Steps: definitions, glazes, products, stock, collections, menus, content
+// (default: all, in that order). Products and content entries are upserted by
+// handle, so a rerun updates them in place; collections are recreated, so
+// rerun menus and content after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
 // itself, "a:" entries are files in ./assets, uploaded through staged uploads.
 import { randomUUID } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
@@ -635,6 +635,239 @@ function seedMenus() {
   }
 }
 
+// -------------------------------------------------------------------- content
+// Homepage and other landing pages as metaobjects (content.json): a
+// `landing_page` holds an ordered list of section metaobjects, which the store
+// owner can reorder, add or remove in the admin.
+
+const content = JSON.parse(readFileSync(join(here, "content.json"), "utf8"));
+
+const DEFINITION_BY_TYPE = `#graphql
+  query DefinitionByType($type: String!) {
+    metaobjectDefinitionByType(type: $type) {
+      id
+      fieldDefinitions { key }
+    }
+  }
+`;
+
+const DEFINITION_CREATE = `#graphql
+  mutation DefinitionCreate($definition: MetaobjectDefinitionCreateInput!) {
+    metaobjectDefinitionCreate(definition: $definition) {
+      metaobjectDefinition { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const DEFINITION_UPDATE = `#graphql
+  mutation DefinitionUpdate($id: ID!, $definition: MetaobjectDefinitionUpdateInput!) {
+    metaobjectDefinitionUpdate(id: $id, definition: $definition) {
+      metaobjectDefinition { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const ENTRY_UPSERT = `#graphql
+  mutation EntryUpsert($handle: MetaobjectHandleInput!, $metaobject: MetaobjectUpsertInput!) {
+    metaobjectUpsert(handle: $handle, metaobject: $metaobject) {
+      metaobject { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const ENTRY_IMAGE = `#graphql
+  query EntryImage($handle: MetaobjectHandleInput!, $key: String!) {
+    metaobjectByHandle(handle: $handle) {
+      field(key: $key) {
+        reference { ... on MediaImage { id alt } }
+      }
+    }
+  }
+`;
+
+const FILE_CREATE = `#graphql
+  mutation FileCreate($files: [FileCreateInput!]!) {
+    fileCreate(files: $files) {
+      files { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const FILE_STATUS = `#graphql
+  query FileStatus($id: ID!) {
+    node(id: $id) { ... on MediaImage { fileStatus } }
+  }
+`;
+
+const sleep = (ms) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+const definitionIds = {};
+function definitionId(type) {
+  const id = (definitionIds[type] ??= admin(DEFINITION_BY_TYPE, {
+    type,
+  }).metaobjectDefinitionByType?.id);
+  if (!id) throw new Error(`Metaobject definition ${type} missing`);
+  return id;
+}
+
+// content.json names referenced definitions by type; the Admin API validates
+// references by definition ID.
+function validationInput(name, value) {
+  if (name === "metaobject_definition_type")
+    return { name: "metaobject_definition_id", value: definitionId(value) };
+  if (name === "metaobject_definition_types")
+    return {
+      name: "metaobject_definition_ids",
+      value: JSON.stringify(value.map(definitionId)),
+    };
+  return {
+    name,
+    value: typeof value === "string" ? value : JSON.stringify(value),
+  };
+}
+
+function fieldInput(field) {
+  const validations = Object.entries(field.validations ?? {}).map(
+    ([name, value]) => validationInput(name, value),
+  );
+  return {
+    key: field.key,
+    name: field.name,
+    required: field.required ?? false,
+    validations,
+  };
+}
+
+function seedContentDefinitions() {
+  for (const def of content.definitions) {
+    const existing = admin(DEFINITION_BY_TYPE, {
+      type: def.type,
+    }).metaobjectDefinitionByType;
+    if (!existing) {
+      admin(DEFINITION_CREATE, {
+        definition: {
+          type: def.type,
+          name: def.name,
+          displayNameKey: def.displayNameKey,
+          access: { storefront: "PUBLIC_READ" },
+          fieldDefinitions: def.fields.map((f) => ({
+            ...fieldInput(f),
+            type: f.type,
+          })),
+        },
+      });
+      log(`definition ${def.type} created`);
+      continue;
+    }
+    // Field types cannot change in place; everything else is synced.
+    const keys = new Set(existing.fieldDefinitions.map((f) => f.key));
+    admin(DEFINITION_UPDATE, {
+      id: existing.id,
+      definition: {
+        name: def.name,
+        displayNameKey: def.displayNameKey,
+        access: { storefront: "PUBLIC_READ" },
+        fieldDefinitions: def.fields.map((f) =>
+          keys.has(f.key)
+            ? { update: fieldInput(f) }
+            : { create: { ...fieldInput(f), type: f.type } },
+        ),
+      },
+    });
+    log(`definition ${def.type} synced`);
+  }
+}
+
+// Reuses the image the entry already points to when its alt text matches, so
+// reruns do not pile up duplicate files.
+function contentImage(type, handle, key, image) {
+  const current = admin(ENTRY_IMAGE, { handle: { type, handle }, key })
+    .metaobjectByHandle?.field?.reference;
+  if (current?.alt === image.alt) return current.id;
+
+  const url = `https://images.unsplash.com/${image.src.slice(2)}?w=2400&q=80&fm=jpg`;
+  if (!image.src.startsWith("u:"))
+    throw new Error(`Content image ${image.src}: only "u:" sources`);
+  const { fileCreate } = admin(FILE_CREATE, {
+    files: [{ originalSource: url, alt: image.alt, contentType: "IMAGE" }],
+  });
+  const id = fileCreate.files[0].id;
+  for (let i = 0; i < 30; i++) {
+    const status = admin(FILE_STATUS, { id }).node?.fileStatus;
+    if (status === "READY") return id;
+    if (status === "FAILED") throw new Error(`File ${url} failed to process`);
+    sleep(2000);
+  }
+  throw new Error(`File ${url} not ready after 60 s`);
+}
+
+function contentValue(entry, key, type, value, collectionId) {
+  const ref = (handle) => {
+    const id = collectionId(handle);
+    if (!id)
+      throw new Error(`${entry.handle}.${key}: collection ${handle} missing`);
+    return id;
+  };
+  switch (type) {
+    case "collection_reference":
+      return ref(value);
+    case "list.collection_reference":
+      return JSON.stringify(value.map(ref));
+    case "file_reference":
+      return contentImage(entry.type, entry.handle, key, value);
+    case "metaobject_reference":
+    case "mixed_reference":
+      return upsertEntry(value, collectionId);
+    case "list.metaobject_reference":
+    case "list.mixed_reference":
+      return JSON.stringify(value.map((v) => upsertEntry(v, collectionId)));
+    default:
+      return typeof value === "string" ? value : JSON.stringify(value);
+  }
+}
+
+const definitionsByType = Object.fromEntries(
+  content.definitions.map((d) => [d.type, d]),
+);
+
+function upsertEntry(entry, collectionId) {
+  const def = definitionsByType[entry.type];
+  if (!def) throw new Error(`Unknown metaobject type ${entry.type}`);
+  const fields = def.fields
+    .filter((f) => entry.fields[f.key] !== undefined)
+    .map((f) => ({
+      key: f.key,
+      value: contentValue(
+        entry,
+        f.key,
+        f.type,
+        entry.fields[f.key],
+        collectionId,
+      ),
+    }));
+  const { metaobjectUpsert } = admin(ENTRY_UPSERT, {
+    handle: { type: entry.type, handle: entry.handle },
+    metaobject: { fields },
+  });
+  log(`${entry.type} ${entry.handle}`);
+  return metaobjectUpsert.metaobject.id;
+}
+
+function seedContent() {
+  seedContentDefinitions();
+  const collections = {};
+  const collectionId = (handle) =>
+    (collections[handle] ??= admin(COLLECTION_BY_HANDLE, {
+      handle,
+    }).collectionByHandle?.id);
+  for (const page of content.pages) upsertEntry(page, collectionId);
+}
+
 // ----------------------------------------------------------------------- main
 
 const STEPS = [
@@ -644,6 +877,7 @@ const STEPS = [
   "stock",
   "collections",
   "menus",
+  "content",
 ];
 const args = process.argv.slice(2);
 const steps = args.filter((a) => STEPS.includes(a));
@@ -657,5 +891,6 @@ for (const step of steps.length ? steps : STEPS) {
   if (step === "stock") seedStock(productFilter);
   if (step === "collections") await seedCollections();
   if (step === "menus") seedMenus();
+  if (step === "content") seedContent();
 }
 log("done");

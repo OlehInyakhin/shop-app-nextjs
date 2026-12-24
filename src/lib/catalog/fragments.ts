@@ -16,7 +16,6 @@ export const PRODUCT_CARD_FRAGMENT = gql(
     id
     handle
     title
-    vendor
     availableForSale
     featuredImage {
       ...ImageFields
@@ -26,11 +25,33 @@ export const PRODUCT_CARD_FRAGMENT = gql(
         amount
         currencyCode
       }
+      maxVariantPrice {
+        amount
+        currencyCode
+      }
     }
     compareAtPriceRange {
       minVariantPrice {
         amount
         currencyCode
+      }
+    }
+    options(first: 3) {
+      name
+      optionValues {
+        name
+        swatch {
+          color
+        }
+      }
+    }
+    selectedOrFirstAvailableVariant {
+      image {
+        ...ImageFields
+      }
+      selectedOptions {
+        name
+        value
       }
     }
   }

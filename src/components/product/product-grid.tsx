@@ -1,27 +1,35 @@
-import { ProductCard } from "@/components/product/product-card";
-import { EmptyState } from "@/components/shared/empty-state";
+import {
+  ProductCard,
+  type ProductCardProps,
+} from "@/components/product/product-card";
 import type { ProductCardData } from "@/lib/catalog/fragments";
 
 interface ProductGridProps {
   products: ProductCardData[];
-  emptyTitle?: string;
-  emptyDescription?: string;
+  /** How many leading cards are above the fold and load eagerly. */
+  eagerCount?: number;
+  context?: ProductCardProps["context"];
+  sizes?: string;
 }
 
 export function ProductGrid({
   products,
-  emptyTitle = "No products found",
-  emptyDescription = "There are no products here yet.",
+  eagerCount = 0,
+  context,
+  sizes,
 }: ProductGridProps) {
-  if (products.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
-  }
-
   return (
-    <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+      {products.map((product, index) => (
+        <li key={product.id}>
+          <ProductCard
+            product={product}
+            eager={index < eagerCount}
+            context={context}
+            sizes={sizes}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

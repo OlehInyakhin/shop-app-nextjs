@@ -2,7 +2,8 @@ import { formatMoney, type MoneyV2 } from "@shopify/hydrogen";
 
 import { i18n } from "@/lib/i18n";
 
-const defaultLocale = `${i18n.defaultLocale.language.toLowerCase()}-${i18n.defaultLocale.country}`;
+/** Fixed locale, so server and client format money the same way. */
+export const defaultLocale = `${i18n.defaultLocale.language.toLowerCase()}-${i18n.defaultLocale.country}`;
 
 /** Formats a Storefront API MoneyV2 value. Pass the market locale once markets exist. */
 export function formatPrice(money: MoneyV2, locale = defaultLocale): string {

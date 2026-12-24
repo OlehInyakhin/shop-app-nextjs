@@ -5,12 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "cdn.shopify.com",
-      },
-    ],
+    // Shopify's CDN sizes the images; see src/lib/shopify-image-loader.ts.
+    loader: "custom",
+    loaderFile: "./src/lib/shopify-image-loader.ts",
   },
 };
 

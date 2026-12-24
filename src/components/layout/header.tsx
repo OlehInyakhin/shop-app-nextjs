@@ -25,6 +25,8 @@ export async function Header() {
         {/* The cart drawer and line count arrive with the cart (phase 5). */}
         <Link
           href={getStandardRoute(routeTemplates, "cart", {})}
+          // No prefetch until the /cart route exists (phase 5).
+          prefetch={false}
           aria-label="Cart"
           className={cn(
             buttonVariants({ variant: "ghost", size: "icon-lg" }),
