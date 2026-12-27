@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { CartProviders } from "@/components/providers/cart-providers";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <Footer />
+          <CartDrawer />
         </CartProviders>
       </body>
     </html>

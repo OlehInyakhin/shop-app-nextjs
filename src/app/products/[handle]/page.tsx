@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { ProductDetails } from "@/components/product/product-details";
+import { ProductHeading } from "@/components/product/product-heading";
+import { productLayoutClass } from "@/components/product/product-layout";
+import { ProductPreview } from "@/components/product/product-preview";
 import { ProductReviews } from "@/components/product/product-reviews";
 import { ProductSpecs } from "@/components/product/product-specs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getProduct,
   getProductHandles,
-  GIFT_TAG,
+  getProductSelection,
+  isSellable,
+  toProductFormData,
   type ProductDetail,
 } from "@/lib/catalog/products";
 import { toURLSearchParams } from "@/lib/search-params";
@@ -17,11 +22,6 @@ import { toURLSearchParams } from "@/lib/search-params";
 export async function generateStaticParams() {
   const handles = await getProductHandles();
   return handles.map((handle) => ({ handle }));
-}
-
-/** Free cart-tier gifts are added by the cart and never sold on their own. */
-function isSellable(product: ProductDetail | null): product is ProductDetail {
-  return product != null && !product.tags.includes(GIFT_TAG);
 }
 
 export async function generateMetadata(
@@ -65,28 +65,69 @@ export default function ProductPage(props: PageProps<"/products/[handle]">) {
   );
 }
 
+/**
+ * Everything that does not depend on the selected variant renders before
+ * `searchParams` is read, so it is part of the prerendered HTML.
+ */
 async function ProductContent({
   params,
   searchParams,
 }: Pick<PageProps<"/products/[handle]">, "params" | "searchParams">) {
   const { handle } = await params;
-  const search = toURLSearchParams(await searchParams).toString();
-  const product = await getProduct(handle, search);
+  const product = await getProduct(handle);
   if (!isSellable(product)) notFound();
+
+  const heading = <ProductHeading product={product} />;
+  const specs = <ProductSpecs product={product} />;
 
   return (
     <>
-      <ProductDetails product={product}>
-        <ProductSpecs product={product} />
-      </ProductDetails>
+      <Suspense
+        fallback={
+          <ProductPreview product={product} heading={heading}>
+            {specs}
+          </ProductPreview>
+        }
+      >
+        <SelectedProduct
+          product={product}
+          searchParams={searchParams}
+          heading={heading}
+        >
+          {specs}
+        </SelectedProduct>
+      </Suspense>
       <ProductReviews product={product} />
     </>
   );
 }
 
+async function SelectedProduct({
+  product,
+  searchParams,
+  heading,
+  children,
+}: Pick<PageProps<"/products/[handle]">, "searchParams"> & {
+  product: ProductDetail;
+  heading: ReactNode;
+  children: ReactNode;
+}) {
+  const search = toURLSearchParams(await searchParams).toString();
+  const selected = await getProductSelection(product, search);
+
+  return (
+    <ProductDetails
+      product={toProductFormData(selected ?? product)}
+      heading={heading}
+    >
+      {children}
+    </ProductDetails>
+  );
+}
+
 function ProductSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+    <div className={productLayoutClass}>
       <Skeleton className="rounded-card aspect-square" />
       <div className="flex flex-col gap-4">
         <Skeleton className="h-4 w-24" />

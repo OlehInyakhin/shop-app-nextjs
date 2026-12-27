@@ -2,7 +2,11 @@ import {
   ProductCard,
   type ProductCardProps,
 } from "@/components/product/product-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ProductCardData } from "@/lib/catalog/fragments";
+
+const gridClass =
+  "grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4";
 
 interface ProductGridProps {
   products: ProductCardData[];
@@ -19,7 +23,7 @@ export function ProductGrid({
   sizes,
 }: ProductGridProps) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className={gridClass}>
       {products.map((product, index) => (
         <li key={product.id}>
           <ProductCard
@@ -31,5 +35,20 @@ export function ProductGrid({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Placeholder with the same grid as `ProductGrid`. */
+export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className={gridClass}>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="flex flex-col gap-4">
+          <Skeleton className="rounded-card aspect-square" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+      ))}
+    </div>
   );
 }

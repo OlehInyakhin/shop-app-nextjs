@@ -1,8 +1,11 @@
+import { getStandardRoute } from "@shopify/hydrogen";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 
 import { Logo } from "@/components/layout/logo";
+import { MenuAnchor } from "@/components/layout/menu-anchor";
 import { getMenu } from "@/lib/catalog/menus";
+import { routeTemplates } from "@/lib/route-templates";
 import { site } from "@/lib/site";
 
 async function getCurrentYear() {
@@ -33,25 +36,21 @@ export async function Footer() {
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
               {links.map((link) => (
                 <li key={link.id}>
-                  {link.external ? (
-                    <a
-                      href={link.href}
-                      rel="noopener"
-                      target="_blank"
-                      className="font-semibold underline-offset-4 hover:underline"
-                    >
-                      {link.title}
-                    </a>
-                  ) : (
-                    <Link
-                      href={link.href}
-                      className="font-semibold underline-offset-4 hover:underline"
-                    >
-                      {link.title}
-                    </Link>
-                  )}
+                  <MenuAnchor
+                    link={link}
+                    className="font-semibold underline-offset-4 hover:underline"
+                  />
                 </li>
               ))}
+              <li>
+                <Link
+                  href={getStandardRoute(routeTemplates, "cart", {})}
+                  prefetch={false}
+                  className="font-semibold underline-offset-4 hover:underline"
+                >
+                  Cart
+                </Link>
+              </li>
             </ul>
           </nav>
         ) : null}

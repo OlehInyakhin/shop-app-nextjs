@@ -50,34 +50,41 @@ shopify store execute -s nextjs-headless-store-bgs2ipvn.myshopify.com \
 
 ## Scripts
 
-| Script                                    | What it does                                                   |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                             | Checks Hydrogen skills, then starts the dev server (Turbopack) |
-| `npm run build` / `npm start`             | Production build and server                                    |
-| `npm run lint`                            | ESLint                                                         |
-| `npm run typecheck`                       | `tsc --noEmit` + `hydrogen gql check` (GraphQL validation)     |
-| `npm run format` / `npm run format:check` | Prettier write / check                                         |
-| `npm run skills:sync`                     | Resync Hydrogen agent skills after upgrading the package       |
+| Script                                    | What it does                                                                     |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`                             | Checks Hydrogen skills, then starts the dev server (Turbopack)                   |
+| `npm run build` / `npm start`             | Production build and server                                                      |
+| `npm run lint`                            | ESLint                                                                           |
+| `npm run typecheck`                       | `tsc --noEmit` + `hydrogen gql check` (GraphQL validation)                       |
+| `npm run test:e2e`                        | Playwright tests on a production build (run `npm run build` first, needs Chrome) |
+| `npm run format` / `npm run format:check` | Prettier write / check                                                           |
+| `npm run seed`                            | Fills the dev store with the catalog (`scripts/seed/README.md`)                  |
+| `npm run skills:sync`                     | Resync Hydrogen agent skills after upgrading the package                         |
 
-The Husky pre-commit hook runs `format:check`, `lint` and `typecheck`.
+The Husky pre-commit hook runs `format:check`, `lint` and `typecheck`. GitHub Actions also runs the build and the e2e tests; it needs the repository variables `NEXT_PUBLIC_STORE_DOMAIN` and `SHOP_ID` and the secret `PRIVATE_STOREFRONT_API_TOKEN`.
 
 ## Project structure
 
 ```text
 src/
   proxy.ts              Hydrogen request handlers (cart API, checkout, permalinks)
-  app/                  routes: home, collections/[handle], products/[handle], robots.txt
+  app/                  routes: home, collections/[handle], products/[handle], cart,
+                        api/products/[handle] (quick add), robots.txt
   components/
-    layout/             header, footer
-    product/            product card and grid
+    layout/             header, footer, navigation
+    home/               homepage sections (metaobjects)
+    collection/         collection browser: filters, sort, pagination
+    product/            product card, grid, product page parts
+    cart/               cart drawer, /cart page, shared line items and summary
     shared/             empty state, section heading
     ui/                 shadcn/ui components
   lib/
     catalog/            cached Storefront API reads (gql + use cache + cacheTag)
     storefront*.ts      Storefront API clients (static catalog, request-scoped)
     i18n.ts, route-templates.ts, money.ts, cache-tags.ts
+e2e/                    Playwright tests
+scripts/seed/           catalog seed (Admin API)
 .claude/skills/         Hydrogen agent skills (synced from the package, do not edit)
-public/figma/           design assets exported from Figma
 ```
 
 Shopify data comes through [`@shopify/hydrogen`](https://www.npmjs.com/package/@shopify/hydrogen) 2026.10, the framework-agnostic storefront SDK.

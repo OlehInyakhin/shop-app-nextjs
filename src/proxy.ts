@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
   const response = NextResponse.next({
     request: { headers: requestContext.getForwardedRequestHeaders() },
   });
-  // The app shell will read the cart on every page (phase 5).
+  // Every page shows the cart, and /cart renders it on the server.
   requestContext.markResponseAsPersonalized("cart");
   applyProxyResponseHeaders(requestContext, response.headers);
   return response;

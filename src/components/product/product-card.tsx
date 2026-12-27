@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { QuickAdd } from "@/components/product/quick-add";
 import { RatingStars } from "@/components/shared/rating-stars";
 import type { ProductCardData } from "@/lib/catalog/fragments";
-import { formatPrice } from "@/lib/money";
+import { formatPrice, isDiscounted } from "@/lib/money";
 import { routeTemplates } from "@/lib/route-templates";
 import { parseCount, parseRating } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
@@ -47,23 +48,26 @@ export function ProductCard({
   const min = product.priceRange.minVariantPrice;
   const max = product.priceRange.maxVariantPrice;
   const compareAt = product.compareAtPriceRange.minVariantPrice;
-  const isOnSale = Number(compareAt.amount) > Number(min.amount);
+  const isOnSale = isDiscounted(min, compareAt);
   const hasRange = Number(max.amount) > Number(min.amount);
   const rating = parseRating(product.rating?.value);
   const ratingCount = parseCount(product.ratingCount?.value);
+  const hasOneVariant = product.options.every(
+    (option) => option.optionValues.length <= 1,
+  );
   const colours = swatches?.optionValues.filter((v) => v.swatch?.color) ?? [];
 
   return (
     <ProductView
       context={context}
       product={{ id: product.id, title: product.title, handle: product.handle }}
-      className="block"
+      className="flex h-full flex-col gap-4"
     >
       <Link
         href={getStandardRoute(routeTemplates, "product", {
           productHandle: product.handle,
         })}
-        className="group focus-visible:ring-ring rounded-card flex h-full flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
+        className="group focus-visible:ring-ring rounded-card flex flex-1 flex-col gap-4 outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
       >
         <div
           // The glaze colour, softened toward the page colour so dark glazes
@@ -161,6 +165,13 @@ export function ProductCard({
           ) : null}
         </div>
       </Link>
+      {product.availableForSale ? (
+        <QuickAdd
+          handle={product.handle}
+          title={product.title}
+          variantId={hasOneVariant ? (variant?.id ?? null) : null}
+        />
+      ) : null}
     </ProductView>
   );
 }

@@ -5,17 +5,28 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
+import { CART_DRAWER_ID, openCartDrawer } from "@/lib/cart-drawer";
 import { cn } from "@/lib/utils";
 
-/** Header cart link with the live line count. The drawer comes in phase 5. */
+/** Header cart link with the live line count. Opens the drawer; /cart without JS. */
 export function CartLink({ href }: { href: string }) {
-  const count = useCart((state) => state.data?.totalQuantity ?? 0);
+  // While loading, the count would cover only the changes made meanwhile.
+  const count = useCart((state) =>
+    state.loading ? 0 : (state.data.totalQuantity ?? 0),
+  );
 
   return (
     <Link
       href={href}
-      // No prefetch until the /cart route exists (phase 5).
+      // Personalized page and only a fallback: nothing to prefetch.
       prefetch={false}
+      aria-controls={CART_DRAWER_ID}
+      aria-haspopup="dialog"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        openCartDrawer();
+      }}
       aria-label={
         count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"
       }

@@ -52,6 +52,7 @@ export const PRODUCT_CARD_FRAGMENT = gql(
       }
     }
     selectedOrFirstAvailableVariant {
+      id
       image {
         ...ImageFields
       }

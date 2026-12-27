@@ -1,6 +1,10 @@
 import "server-only";
 
-import { gql, parseCollectionParams } from "@shopify/hydrogen";
+import {
+  gql,
+  parseCollectionParams,
+  serializeCollectionParams,
+} from "@shopify/hydrogen";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { cacheTags } from "@/lib/cache-tags";
@@ -97,9 +101,40 @@ const COLLECTION_HANDLES_QUERY = gql(`
 /**
  * One page of a collection for the given URL search string (filters, sort
  * and the `after` / `before` cursors, as hydrogen-collection-browser reads
- * them). Pass the search as a string: it is part of the cache key.
+ * them).
  */
-export async function getCollectionPage(handle: string, search: string) {
+export function getCollectionPage(handle: string, search = "") {
+  return loadCollectionPage(handle, canonicalSearch(search));
+}
+
+/**
+ * The search string as a cache key: only params that change the query, in a
+ * fixed order. Tracking params and the default sort reuse the default entry.
+ */
+function canonicalSearch(search: string) {
+  const params = new URLSearchParams(search);
+  const browse = parseCollectionParams(params);
+  const entries = [
+    ...serializeCollectionParams({
+      ...browse,
+      sortKey:
+        browse.sortKey === "COLLECTION_DEFAULT" ? undefined : browse.sortKey,
+    }),
+  ].sort(([aKey, aValue], [bKey, bValue]) =>
+    aKey === bKey ? compare(aValue, bValue) : compare(aKey, bKey),
+  );
+  for (const key of ["after", "before"]) {
+    const cursor = params.get(key);
+    if (cursor) entries.push([key, cursor]);
+  }
+  return new URLSearchParams(entries).toString();
+}
+
+function compare(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+async function loadCollectionPage(handle: string, search: string) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.collections, cacheTags.collection(handle));

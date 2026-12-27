@@ -29,14 +29,17 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Hydrogen agent skills live in `.claude/skills/hydrogen-*` (mirrored in `.agents/skills` for other agents). Use them over memory or blog posts: they match the installed version. Never edit or reformat them (they are in `.prettierignore`); after a Hydrogen upgrade run `npm run skills:sync`. On Windows the sync can fail with `EPERM` while the IDE holds a lock: rerun it. `npx @shopify/hydrogen setup` fails on Windows (`spawn npm ENOENT`): install with npm and sync instead.
 - UI: Tailwind v4 (tokens in `src/app/globals.css` `@theme`), shadcn/ui style `base-nova` on Base UI (`npx shadcn add <component>`), `lucide-react` icons. Images via `next/image` with a custom loader (`src/lib/shopify-image-loader.ts`): Shopify's CDN resizes with `width=`, the Next.js optimizer is not used.
 - Cart: Hydrogen cart handlers + `CartProvider`, cart ID in a cookie. No zustand, no client-side persistence of cart data.
+  - Drawer (`src/components/cart/cart-drawer.tsx`, native `<dialog>`) is rendered once in the layout; open it with `openCartDrawer()` from `src/lib/cart-drawer.ts`. `/cart` is its fallback and shares the same line items and summary.
+  - Quick add on cards: one variant adds directly, several open a dialog fed by `GET /api/products/[handle]`. Cards therefore contain a `<form>`: never render them inside another form.
+  - `/cart` is the only page that works without JS. It uses `instant = false` and awaits the cart. Do not add a root `loading.tsx`: its Suspense boundary hides the page until JS runs.
 
 ## Caching rules
 
 - Catalog reads (products, collections, menus): `"use cache"` + `cacheLife(...)` + `cacheTag(...)`, using the static `private_no_buyer_context` client. Never call `headers()`, `cookies()` or read `searchParams` inside them.
-- Tags: `products`, `product:{handle}`, `collections`, `collection:{handle}`, `menus`, `content` (metaobject pages).
+- Tags: `product:{handle}` (that product page only), `products` (lists that contain products: collections, home, handles), `collections`, `collection:{handle}`, `menus`, `content` (metaobject pages). A product webhook revalidates both `product:{handle}` and `products`.
 - Cart and customer data: request-scoped client, never cached.
 - Invalidation: `revalidateTag(tag, "max")` from the webhook route. The one-argument `revalidateTag(tag)` is deprecated. `updateTag` only in Server Actions. No route segment `revalidate` exports.
-- Pass search params into `use cache` functions as a string, not `URLSearchParams`.
+- Pass search params into `use cache` functions as a string or plain values, not `URLSearchParams`, and only the ones that change the query: `canonicalSearch` (collections) and `matchProductOptions` (products) drop `utm_*` and unknown options. Never put a raw URL search string into a cache key.
 
 ## Env
 
@@ -47,6 +50,7 @@ Canonical Hydrogen names: `NEXT_PUBLIC_STORE_DOMAIN`, `NEXT_PUBLIC_STOREFRONT_AP
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format` / `format:check`.
 - `npm run typecheck` also runs `hydrogen gql check --fail-on-warn`, which validates every `gql()` document against the bundled schema. Editor validation needs the workspace TypeScript version (Hydrogen ts-plugin).
 - `npm run dev` first runs `hydrogen skills check --mode=warn`.
+- `npm run test:e2e`: Playwright (`e2e/`) against `next start` on port 3111, run `npm run build` first. Reduced motion is on: in parallel headless Chrome the drawer's exit transition can stall.
 - Pre-commit (Husky) runs `format:check`, `lint`, `typecheck`. Run all three plus `build` before calling a phase done.
 
 ## Conventions
@@ -58,7 +62,8 @@ Canonical Hydrogen names: `NEXT_PUBLIC_STORE_DOMAIN`, `NEXT_PUBLIC_STOREFRONT_AP
 - Server Components by default; `"use client"` only for interactive leaves.
 - Async request APIs: `await params` / `await searchParams` (`PageProps<"/route">`, `LayoutProps<"/">` global helpers).
 - Missing Shopify resource → `notFound()`. GraphQL errors → throw (handled by `error.tsx`), never render an empty page silently.
-- Known gap: `notFound()` inside `<Suspense>` streams the 404 UI with HTTP 200 (+ `noindex`). Fix planned in phase 7.
+- `notFound()` inside `<Suspense>` streams the 404 UI with HTTP 200 (+ `noindex`) on the first request. Later requests get a real 404, but only if the lookup runs before `searchParams` is read.
+- Render everything that does not depend on `searchParams` before awaiting it, so it lands in the prerendered HTML. PDP: `ProductPreview` is the static fallback of `ProductDetails`; keep both on the shared parts (`product-layout`, `product-image-frame`, `product-price`) so they do not shift. Client components get `ProductFormData`, not the full product.
 - Partial Prefetching: never `await params` / `searchParams` at the top of a page. Pass the promise to a child inside `<Suspense>` (instant-navigation validation fails otherwise, even with `generateStaticParams`). See `src/app/collections/[handle]/page.tsx`.
 - Collection browsing follows the `hydrogen-collection-browser` skill: `CollectionProvider` + GET form with explicit `action`, filter params from `FilterValue.input` through `serializeCollectionParams`, cursor pagination as links. The server grid is passed into the client browser as `children`.
 - `robots.txt` / `sitemap.xml` are excluded from the proxy matcher so they stay publicly cacheable.

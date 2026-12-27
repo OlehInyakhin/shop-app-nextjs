@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { MenuAnchor } from "@/components/layout/menu-anchor";
 import type { NavLink } from "@/lib/catalog/menus";
 
 /*
@@ -17,7 +17,8 @@ type Pathname = string | null;
 
 function isActive(pathname: Pathname, href: string) {
   if (!pathname) return false;
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  // Whole segments only: /collections/coffee is not active on /collections/coffee-gear.
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
 function MenuLink({
@@ -31,22 +32,15 @@ function MenuLink({
   className?: string;
   onNavigate?: () => void;
 }) {
-  if (link.external) {
-    return (
-      <a href={link.href} className={className} rel="noopener" target="_blank">
-        {link.title}
-      </a>
-    );
-  }
   return (
-    <Link
-      href={link.href}
+    <MenuAnchor
+      link={link}
       className={className}
-      aria-current={isActive(pathname, link.href) ? "page" : undefined}
+      aria-current={
+        !link.external && isActive(pathname, link.href) ? "page" : undefined
+      }
       onClick={onNavigate}
-    >
-      {link.title}
-    </Link>
+    />
   );
 }
 

@@ -3,6 +3,7 @@ import "server-only";
 import {
   getSelectedProductOptions,
   gql,
+  type SelectedOption,
   type StorefrontApi,
 } from "@shopify/hydrogen";
 import { cacheLife, cacheTag } from "next/cache";
@@ -17,7 +18,7 @@ import { staticStorefrontClient } from "@/lib/storefront-static";
 const SELLABLE_PRODUCTS_FILTER = "NOT tag:gift AND NOT product_type:giftcard";
 
 /** Tag of free cart-tier gifts: added by the cart, never sold on a PDP. */
-export const GIFT_TAG = "gift";
+const GIFT_TAG = "gift";
 
 const VARIANT_FRAGMENT = gql(
   `
@@ -197,17 +198,87 @@ export type ProductDetail = NonNullable<
 >;
 
 /**
- * A product with the variant selected by the URL's option params (`?Size=1+kg`).
- * Pass the search as a string: it is part of the cache key.
+ * What the client-side variant form needs. Descriptions, metafields and
+ * reviews render on the server and stay out of the client payload.
  */
-export async function getProduct(handle: string, search = "") {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(cacheTags.products, cacheTags.product(handle));
+export type ProductFormData = Omit<
+  ProductDetail,
+  | "description"
+  | "descriptionHtml"
+  | "metafields"
+  | "rating"
+  | "ratingCount"
+  | "reviews"
+  | "seo"
+  | "tags"
+>;
 
-  const selectedOptions = getSelectedProductOptions({
+export function toProductFormData(product: ProductDetail): ProductFormData {
+  return {
+    id: product.id,
+    handle: product.handle,
+    title: product.title,
+    vendor: product.vendor,
+    productType: product.productType,
+    isGiftCard: product.isGiftCard,
+    requiresSellingPlan: product.requiresSellingPlan,
+    availableForSale: product.availableForSale,
+    encodedVariantExistence: product.encodedVariantExistence,
+    encodedVariantAvailability: product.encodedVariantAvailability,
+    featuredImage: product.featuredImage,
+    images: product.images,
+    options: product.options,
+    selectedOrFirstAvailableVariant: product.selectedOrFirstAvailableVariant,
+    adjacentVariants: product.adjacentVariants,
+    priceRange: product.priceRange,
+  };
+}
+
+export function isSellable(
+  product: ProductDetail | null,
+): product is ProductDetail {
+  return product != null && !product.tags.includes(GIFT_TAG);
+}
+
+/** A product with its first available variant selected. */
+export function getProduct(handle: string) {
+  return loadProduct(handle, []);
+}
+
+/**
+ * The same product with the variant from the URL's option params
+ * (`?Size=1+kg`). Only the product's real options and values reach the cache
+ * key: tracking params (`utm_*`, `gclid`) reuse the default entry.
+ */
+export function getProductSelection(product: ProductDetail, search: string) {
+  const selectedOptions = matchProductOptions(product, search);
+  return selectedOptions.length > 0
+    ? loadProduct(product.handle, selectedOptions)
+    : Promise.resolve(product);
+}
+
+/** URL params matched to option names and values, in the product's order. */
+function matchProductOptions(
+  product: ProductDetail,
+  search: string,
+): SelectedOption[] {
+  const requested = getSelectedProductOptions({
     searchParams: new URLSearchParams(search),
   });
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+  return product.options.flatMap((option) => {
+    const param = requested.find(({ name }) => same(name, option.name));
+    const value =
+      param && option.optionValues.find(({ name }) => same(name, param.value));
+    return value ? [{ name: option.name, value: value.name }] : [];
+  });
+}
+
+async function loadProduct(handle: string, selectedOptions: SelectedOption[]) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.product(handle));
 
   const { data, errors } = await staticStorefrontClient.graphql(PRODUCT_QUERY, {
     variables: { handle, selectedOptions },

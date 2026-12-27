@@ -6,7 +6,10 @@ import { Suspense } from "react";
 
 import { CollectionBrowser } from "@/components/collection/collection-browser";
 import { CollectionPagination } from "@/components/collection/collection-pagination";
-import { ProductGrid } from "@/components/product/product-grid";
+import {
+  ProductGrid,
+  ProductGridSkeleton,
+} from "@/components/product/product-grid";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,7 +33,7 @@ export async function generateMetadata(
   props: PageProps<"/collections/[handle]">,
 ): Promise<Metadata> {
   const { handle } = await props.params;
-  const data = await getCollectionPage(handle, "");
+  const data = await getCollectionPage(handle);
   if (!data) return { title: "Collection not found" };
 
   const { collection } = data;
@@ -65,7 +68,7 @@ async function CollectionHeading({
   params,
 }: Pick<PageProps<"/collections/[handle]">, "params">) {
   const { handle } = await params;
-  const data = await getCollectionPage(handle, "");
+  const data = await getCollectionPage(handle);
   if (!data) notFound();
 
   return (
@@ -164,15 +167,7 @@ function ResultsSkeleton() {
       </div>
       <div className="flex flex-col gap-6">
         <Skeleton className="h-10 w-full rounded-full" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }, (_, index) => (
-            <div key={index} className="flex flex-col gap-4">
-              <Skeleton className="rounded-card aspect-square" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-4 w-1/3" />
-            </div>
-          ))}
-        </div>
+        <ProductGridSkeleton />
       </div>
     </div>
   );

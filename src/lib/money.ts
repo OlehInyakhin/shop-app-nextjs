@@ -10,6 +10,14 @@ export function formatPrice(money: MoneyV2, locale = defaultLocale): string {
   return formatMoney(money, { locale }).toString();
 }
 
+/** True when `compareAt` is a real "was" price above the current one. */
+export function isDiscounted(
+  price: MoneyV2,
+  compareAt: MoneyV2 | null | undefined,
+): boolean {
+  return compareAt != null && Number(compareAt.amount) > Number(price.amount);
+}
+
 export function formatPriceRange(
   min: MoneyV2,
   max: MoneyV2,

@@ -119,125 +119,137 @@ function BrowseForm({
   const pending = state.status === "loading";
   const hasFilters = availableFilters.length > 0;
 
+  // The product grid stays outside the form: its cards contain add-to-cart
+  // forms, and forms cannot be nested.
   return (
-    <form
-      {...formProps({
-        beforeSubmit: (event) => toggleDefaultSort(event.currentTarget, true),
-        afterSubmit: (event) => toggleDefaultSort(event.currentTarget, false),
-      })}
-      method="get"
-      action={action}
+    <div
       className={cn(
-        "mt-10 grid gap-8",
-        hasFilters && "lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12",
+        "mt-10 grid gap-y-6",
+        hasFilters &&
+          "lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12",
       )}
     >
-      {hasFilters ? (
-        <aside
-          id={FILTERS_ID}
-          aria-label="Filters"
-          className={cn("space-y-6 lg:block", filtersOpen ? "block" : "hidden")}
-        >
-          {/* Without JS the mobile toggle cannot open the panel. */}
-          <noscript>
-            <style>{`#${FILTERS_ID}{display:block}`}</style>
-          </noscript>
-          {availableFilters.map((filter) => (
-            <FilterGroup
-              key={filter.id}
-              filter={filter}
-              activeFilters={state.filters}
-              currencyCode={currencyCode}
-            />
-          ))}
-          <noscript>
-            <button
-              type="submit"
-              className="bg-primary text-primary-foreground h-11 w-full rounded-full text-sm font-semibold"
-            >
-              Apply filters
-            </button>
-          </noscript>
-        </aside>
-      ) : null}
-
-      <div className="flex min-w-0 flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground text-sm" aria-live="polite">
-            {pending
-              ? "Updating…"
-              : `${productsCount} ${productsCount === 1 ? "product" : "products"}`}
-          </p>
-          <div className="flex items-center gap-2">
-            {hasFilters ? (
-              <button
-                type="button"
-                aria-expanded={filtersOpen}
-                aria-controls={FILTERS_ID}
-                onClick={() => setFiltersOpen((open) => !open)}
-                className="border-input bg-card hover:bg-muted flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold lg:hidden"
-              >
-                <SlidersHorizontal aria-hidden="true" className="size-4" />
-                Filters
-                {state.filters.length > 0 ? ` (${state.filters.length})` : null}
-              </button>
-            ) : null}
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground hidden sm:inline">
-                Sort by
-              </span>
-              <span className="relative">
-                <select
-                  name="sort_by"
-                  value={currentSortValue(state)}
-                  onChange={(event) => {
-                    event.currentTarget.dataset.changed = "true";
-                    requestFormSubmit(event);
-                  }}
-                  aria-label="Sort by"
-                  className="border-input bg-card focus-visible:ring-ring h-10 appearance-none rounded-full border pr-10 pl-4 text-sm font-semibold outline-none focus-visible:ring-2"
-                >
-                  {SORT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
-                />
-              </span>
-            </label>
+      <form
+        {...formProps({
+          beforeSubmit: (event) => toggleDefaultSort(event.currentTarget, true),
+          afterSubmit: (event) => toggleDefaultSort(event.currentTarget, false),
+        })}
+        method="get"
+        action={action}
+        className="contents"
+      >
+        {hasFilters ? (
+          <aside
+            id={FILTERS_ID}
+            aria-label="Filters"
+            className={cn(
+              "space-y-6 lg:row-span-2 lg:block",
+              filtersOpen ? "block" : "hidden",
+            )}
+          >
+            {/* Without JS the mobile toggle cannot open the panel. */}
+            <noscript>
+              <style>{`#${FILTERS_ID}{display:block}`}</style>
+            </noscript>
+            {availableFilters.map((filter) => (
+              <FilterGroup
+                key={filter.id}
+                filter={filter}
+                activeFilters={state.filters}
+                currencyCode={currencyCode}
+              />
+            ))}
             <noscript>
               <button
                 type="submit"
-                className="border-input h-10 rounded-full border px-4 text-sm font-semibold"
+                className="bg-primary text-primary-foreground h-11 w-full rounded-full text-sm font-semibold"
               >
-                Apply
+                Apply filters
               </button>
             </noscript>
+          </aside>
+        ) : null}
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-muted-foreground text-sm" aria-live="polite">
+              {pending
+                ? "Updating…"
+                : `${productsCount} ${productsCount === 1 ? "product" : "products"}`}
+            </p>
+            <div className="flex items-center gap-2">
+              {hasFilters ? (
+                <button
+                  type="button"
+                  aria-expanded={filtersOpen}
+                  aria-controls={FILTERS_ID}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="border-input bg-card hover:bg-muted flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold lg:hidden"
+                >
+                  <SlidersHorizontal aria-hidden="true" className="size-4" />
+                  Filters
+                  {state.filters.length > 0
+                    ? ` (${state.filters.length})`
+                    : null}
+                </button>
+              ) : null}
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground hidden sm:inline">
+                  Sort by
+                </span>
+                <span className="relative">
+                  <select
+                    name="sort_by"
+                    value={currentSortValue(state)}
+                    onChange={(event) => {
+                      event.currentTarget.dataset.changed = "true";
+                      requestFormSubmit(event);
+                    }}
+                    aria-label="Sort by"
+                    className="border-input bg-card focus-visible:ring-ring h-10 appearance-none rounded-full border pr-10 pl-4 text-sm font-semibold outline-none focus-visible:ring-2"
+                  >
+                    {SORT_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
+                  />
+                </span>
+              </label>
+              <noscript>
+                <button
+                  type="submit"
+                  className="border-input h-10 rounded-full border px-4 text-sm font-semibold"
+                >
+                  Apply
+                </button>
+              </noscript>
+            </div>
           </div>
-        </div>
 
-        <ActiveFilters
-          state={state}
-          action={action}
-          availableFilters={availableFilters}
-          currencyCode={currencyCode}
-        />
-
-        <div
-          aria-busy={pending}
-          className={cn(
-            "transition-opacity duration-200",
-            pending && "opacity-50",
-          )}
-        >
-          {children}
+          <ActiveFilters
+            state={state}
+            action={action}
+            availableFilters={availableFilters}
+            currencyCode={currencyCode}
+          />
         </div>
+      </form>
+
+      <div
+        aria-busy={pending}
+        className={cn(
+          "min-w-0 transition-opacity duration-200",
+          pending && "opacity-50",
+        )}
+      >
+        {children}
       </div>
-    </form>
+    </div>
   );
 }
 
