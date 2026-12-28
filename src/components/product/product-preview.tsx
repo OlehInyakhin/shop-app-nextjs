@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 
-import { ProductImageFrame } from "@/components/product/product-image-frame";
+import {
+  galleryClass,
+  GalleryEmpty,
+  GalleryImage,
+  galleryImages,
+  gallerySlideClass,
+} from "@/components/product/product-gallery-layout";
 import {
   ProductBuyBox,
   productLayoutClass,
@@ -26,26 +32,32 @@ export function ProductPreview({
   children,
 }: ProductPreviewProps) {
   const variant = product.selectedOrFirstAvailableVariant;
-  const image =
-    variant?.image ?? product.images.nodes[0] ?? product.featuredImage;
+  const images = galleryImages(product, variant?.image);
   const pickers = product.options.filter(
     (option) => option.optionValues.length > 1,
   );
 
   return (
     <div className={productLayoutClass}>
-      <div className="flex flex-col gap-3 sm:gap-4">
-        <ProductImageFrame image={image} title={product.title} />
-        {product.images.nodes.length > 1 ? (
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-3">
-            {product.images.nodes.map((node) => (
-              <Skeleton
-                key={node.id ?? node.url}
-                className="aspect-square rounded-xl"
-              />
+      <div className={galleryClass.viewport}>
+        {images.length > 0 ? (
+          <ul className={galleryClass.track}>
+            {images.map((image, index) => (
+              <li
+                key={image.url}
+                className={gallerySlideClass(index, images.length)}
+              >
+                <GalleryImage
+                  image={image}
+                  title={product.title}
+                  index={index}
+                />
+              </li>
             ))}
-          </div>
-        ) : null}
+          </ul>
+        ) : (
+          <GalleryEmpty />
+        )}
       </div>
       <ProductBuyBox>
         <div className="flex flex-col gap-3">

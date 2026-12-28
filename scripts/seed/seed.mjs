@@ -8,7 +8,7 @@
 // rerun menus and content after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
 // itself, "a:" entries are files in ./assets, uploaded through staged uploads.
 import { randomUUID } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -152,31 +152,37 @@ const uploaded = new Map();
 async function uploadAsset(file) {
   if (uploaded.has(file)) return uploaded.get(file);
   const path = join(here, "assets", file);
+  const resourceUrl = await stagedUpload({
+    filename: file,
+    mimeType: "image/jpeg",
+    resource: "IMAGE",
+    bytes: readFileSync(path),
+  });
+  uploaded.set(file, resourceUrl);
+  return resourceUrl;
+}
+
+async function stagedUpload({ filename, mimeType, resource, bytes }) {
   const { stagedUploadsCreate } = admin(STAGED_UPLOADS, {
     input: [
       {
-        resource: "IMAGE",
-        filename: file,
-        mimeType: "image/jpeg",
+        resource,
+        filename,
+        mimeType,
         httpMethod: "POST",
-        fileSize: String(statSync(path).size),
+        fileSize: String(bytes.length),
       },
     ],
   });
   const target = stagedUploadsCreate.stagedTargets[0];
   const form = new FormData();
   for (const { name, value } of target.parameters) form.append(name, value);
-  form.append(
-    "file",
-    new Blob([readFileSync(path)], { type: "image/jpeg" }),
-    file,
-  );
+  form.append("file", new Blob([bytes], { type: mimeType }), filename);
   const res = await fetch(target.url, { method: "POST", body: form });
   if (!res.ok)
     throw new Error(
-      `Upload of ${file} failed: ${res.status} ${await res.text()}`,
+      `Upload of ${filename} failed: ${res.status} ${await res.text()}`,
     );
-  uploaded.set(file, target.resourceUrl);
   return target.resourceUrl;
 }
 
@@ -682,7 +688,10 @@ const ENTRY_IMAGE = `#graphql
   query EntryImage($handle: MetaobjectHandleInput!, $key: String!) {
     metaobjectByHandle(handle: $handle) {
       field(key: $key) {
-        reference { ... on MediaImage { id alt } }
+        reference {
+          ... on MediaImage { id alt }
+          ... on Video { id alt }
+        }
       }
     }
   }
@@ -699,7 +708,10 @@ const FILE_CREATE = `#graphql
 
 const FILE_STATUS = `#graphql
   query FileStatus($id: ID!) {
-    node(id: $id) { ... on MediaImage { fileStatus } }
+    node(id: $id) {
+      ... on MediaImage { fileStatus }
+      ... on Video { fileStatus }
+    }
   }
 `;
 
@@ -796,17 +808,52 @@ function contentImage(type, handle, key, image) {
   const { fileCreate } = admin(FILE_CREATE, {
     files: [{ originalSource: url, alt: image.alt, contentType: "IMAGE" }],
   });
-  const id = fileCreate.files[0].id;
+  return readyFile(fileCreate.files[0].id, url);
+}
+
+function readyFile(id, name) {
   for (let i = 0; i < 30; i++) {
     const status = admin(FILE_STATUS, { id }).node?.fileStatus;
     if (status === "READY") return id;
-    if (status === "FAILED") throw new Error(`File ${url} failed to process`);
+    if (status === "FAILED") throw new Error(`File ${name} failed to process`);
     sleep(2000);
   }
-  throw new Error(`File ${url} not ready after 60 s`);
+  throw new Error(`File ${name} not ready after 60 s`);
 }
 
-function contentValue(entry, key, type, value, collectionId) {
+const videoIds = new Map();
+
+// "m:" entries are Mixkit clips by ID. Shopify takes videos only through a
+// staged upload; several entries can share one file.
+async function contentVideo(type, handle, key, video) {
+  if (videoIds.has(video.src)) return videoIds.get(video.src);
+  const current = admin(ENTRY_IMAGE, { handle: { type, handle }, key })
+    .metaobjectByHandle?.field?.reference;
+  let id = current?.alt === video.alt ? current.id : null;
+  if (!id) {
+    if (!video.src.startsWith("m:"))
+      throw new Error(`Content video ${video.src}: only "m:" sources`);
+    const clip = video.src.slice(2);
+    const url = `https://assets.mixkit.co/videos/${clip}/${clip}-720.mp4`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Download of ${url} failed: ${res.status}`);
+    const originalSource = await stagedUpload({
+      filename: `story-${clip}.mp4`,
+      mimeType: "video/mp4",
+      resource: "VIDEO",
+      bytes: Buffer.from(await res.arrayBuffer()),
+    });
+    const { fileCreate } = admin(FILE_CREATE, {
+      files: [{ originalSource, alt: video.alt, contentType: "VIDEO" }],
+    });
+    id = readyFile(fileCreate.files[0].id, url);
+    log(`video ${clip} uploaded`);
+  }
+  videoIds.set(video.src, id);
+  return id;
+}
+
+async function contentValue(entry, key, type, value, collectionId) {
   const ref = (handle) => {
     const id = collectionId(handle);
     if (!id)
@@ -819,13 +866,22 @@ function contentValue(entry, key, type, value, collectionId) {
     case "list.collection_reference":
       return JSON.stringify(value.map(ref));
     case "file_reference":
-      return contentImage(entry.type, entry.handle, key, value);
+      return value.src.startsWith("m:")
+        ? contentVideo(entry.type, entry.handle, key, value)
+        : contentImage(entry.type, entry.handle, key, value);
+    case "product_reference": {
+      const id = admin(PRODUCT_ID_BY_HANDLE, { handle: value })
+        .productByIdentifier?.id;
+      if (!id)
+        throw new Error(`${entry.handle}.${key}: product ${value} missing`);
+      return id;
+    }
     case "metaobject_reference":
     case "mixed_reference":
       return upsertEntry(value, collectionId);
     case "list.metaobject_reference":
     case "list.mixed_reference":
-      return JSON.stringify(value.map((v) => upsertEntry(v, collectionId)));
+      return JSON.stringify(await upsertEntries(value, collectionId));
     default:
       return typeof value === "string" ? value : JSON.stringify(value);
   }
@@ -835,21 +891,24 @@ const definitionsByType = Object.fromEntries(
   content.definitions.map((d) => [d.type, d]),
 );
 
-function upsertEntry(entry, collectionId) {
+async function upsertEntries(entries, collectionId) {
+  const ids = [];
+  for (const entry of entries) ids.push(await upsertEntry(entry, collectionId));
+  return ids;
+}
+
+async function upsertEntry(entry, collectionId) {
   const def = definitionsByType[entry.type];
   if (!def) throw new Error(`Unknown metaobject type ${entry.type}`);
-  const fields = def.fields
-    .filter((f) => entry.fields[f.key] !== undefined)
-    .map((f) => ({
-      key: f.key,
-      value: contentValue(
-        entry,
-        f.key,
-        f.type,
-        entry.fields[f.key],
-        collectionId,
-      ),
-    }));
+  const fields = [];
+  for (const { key, type } of def.fields) {
+    const value = entry.fields[key];
+    if (value === undefined) continue;
+    fields.push({
+      key,
+      value: await contentValue(entry, key, type, value, collectionId),
+    });
+  }
   const { metaobjectUpsert } = admin(ENTRY_UPSERT, {
     handle: { type: entry.type, handle: entry.handle },
     metaobject: { fields },
@@ -858,14 +917,14 @@ function upsertEntry(entry, collectionId) {
   return metaobjectUpsert.metaobject.id;
 }
 
-function seedContent() {
+async function seedContent() {
   seedContentDefinitions();
   const collections = {};
   const collectionId = (handle) =>
     (collections[handle] ??= admin(COLLECTION_BY_HANDLE, {
       handle,
     }).collectionByHandle?.id);
-  for (const page of content.pages) upsertEntry(page, collectionId);
+  await upsertEntries(content.pages, collectionId);
 }
 
 // -------------------------------------------------------------------- reviews

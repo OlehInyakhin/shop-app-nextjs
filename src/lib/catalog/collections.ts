@@ -1,19 +1,14 @@
 import "server-only";
 
-import {
-  gql,
-  parseCollectionParams,
-  serializeCollectionParams,
-} from "@shopify/hydrogen";
+import { gql, parseCollectionParams } from "@shopify/hydrogen";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { cacheTags } from "@/lib/cache-tags";
+import { canonicalBrowseEntries, pageVariables } from "@/lib/catalog/browse";
 import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
 import { IMAGE_FRAGMENT, PRODUCT_CARD_FRAGMENT } from "@/lib/catalog/fragments";
 import { toStorefrontFilters } from "@/lib/filter-shapes";
 import { staticStorefrontClient } from "@/lib/storefront-static";
-
-export const COLLECTION_PAGE_SIZE = 24;
 
 const COLLECTION_PAGE_QUERY = gql(
   `
@@ -104,34 +99,11 @@ const COLLECTION_HANDLES_QUERY = gql(`
  * them).
  */
 export function getCollectionPage(handle: string, search = "") {
-  return loadCollectionPage(handle, canonicalSearch(search));
-}
-
-/**
- * The search string as a cache key: only params that change the query, in a
- * fixed order. Tracking params and the default sort reuse the default entry.
- */
-function canonicalSearch(search: string) {
-  const params = new URLSearchParams(search);
-  const browse = parseCollectionParams(params);
-  const entries = [
-    ...serializeCollectionParams({
-      ...browse,
-      sortKey:
-        browse.sortKey === "COLLECTION_DEFAULT" ? undefined : browse.sortKey,
-    }),
-  ].sort(([aKey, aValue], [bKey, bValue]) =>
-    aKey === bKey ? compare(aValue, bValue) : compare(aKey, bKey),
+  const entries = canonicalBrowseEntries(
+    new URLSearchParams(search),
+    "COLLECTION_DEFAULT",
   );
-  for (const key of ["after", "before"]) {
-    const cursor = params.get(key);
-    if (cursor) entries.push([key, cursor]);
-  }
-  return new URLSearchParams(entries).toString();
-}
-
-function compare(a: string, b: string) {
-  return a < b ? -1 : a > b ? 1 : 0;
+  return loadCollectionPage(handle, new URLSearchParams(entries).toString());
 }
 
 async function loadCollectionPage(handle: string, search: string) {
@@ -142,19 +114,13 @@ async function loadCollectionPage(handle: string, search: string) {
 
   const params = new URLSearchParams(search);
   const browse = parseCollectionParams(params);
-  const after = params.get("after") || undefined;
-  const before = params.get("before") || undefined;
-  const page =
-    before && !after
-      ? { last: COLLECTION_PAGE_SIZE, before }
-      : { first: COLLECTION_PAGE_SIZE, after };
 
   const { data, errors } = await staticStorefrontClient.graphql(
     COLLECTION_PAGE_QUERY,
     {
       variables: {
         handle,
-        ...page,
+        ...pageVariables(params),
         filters:
           browse.filters.length > 0
             ? toStorefrontFilters(browse.filters)

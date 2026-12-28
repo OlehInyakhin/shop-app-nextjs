@@ -4,6 +4,7 @@ import { CartLink } from "@/components/layout/cart-link";
 import { Logo } from "@/components/layout/logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { DesktopNav } from "@/components/layout/nav-links";
+import { SearchDialog } from "@/components/search/search-dialog";
 import { getMenu } from "@/lib/catalog/menus";
 import { routeTemplates } from "@/lib/route-templates";
 import { site } from "@/lib/site";
@@ -19,7 +20,10 @@ export async function Header() {
         <div className="flex flex-1 justify-center">
           <DesktopNav links={links} />
         </div>
-        <CartLink href={getStandardRoute(routeTemplates, "cart", {})} />
+        <div className="flex items-center gap-1">
+          <SearchDialog />
+          <CartLink href={getStandardRoute(routeTemplates, "cart", {})} />
+        </div>
       </div>
     </header>
   );

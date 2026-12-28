@@ -51,6 +51,40 @@ const LANDING_PAGE_QUERY = gql(
                   }
                 }
               }
+              slides: field(key: "slides") {
+                references(first: 6) {
+                  nodes {
+                    ... on Metaobject {
+                      id
+                      heading: field(key: "heading") {
+                        value
+                      }
+                      subheading: field(key: "subheading") {
+                        value
+                      }
+                      ctaLabel: field(key: "cta_label") {
+                        value
+                      }
+                      ctaCollection: field(key: "cta_collection") {
+                        reference {
+                          ... on Collection {
+                            handle
+                          }
+                        }
+                      }
+                      image: field(key: "image") {
+                        reference {
+                          ... on MediaImage {
+                            image {
+                              ...ImageFields
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
               image: field(key: "image") {
                 reference {
                   ... on MediaImage {
@@ -101,6 +135,38 @@ const LANDING_PAGE_QUERY = gql(
                       answer: field(key: "answer") {
                         value
                       }
+                      video: field(key: "video") {
+                        reference {
+                          ... on Video {
+                            alt
+                            previewImage {
+                              url
+                            }
+                            sources {
+                              url
+                              mimeType
+                              height
+                            }
+                          }
+                        }
+                      }
+                      product: field(key: "product") {
+                        reference {
+                          ... on Product {
+                            handle
+                            title
+                            featuredImage {
+                              url
+                            }
+                            priceRange {
+                              minVariantPrice {
+                                amount
+                                currencyCode
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -149,24 +215,80 @@ function having<K extends string>(key: K) {
     key in node;
 }
 
+type RawHeroSlide = Pick<
+  MetaobjectSection,
+  "id" | "heading" | "subheading" | "ctaLabel" | "ctaCollection" | "image"
+>;
+
+function toHeroSlide(raw: RawHeroSlide) {
+  const cta = referenceOf(raw.ctaCollection);
+  const media = referenceOf(raw.image);
+  return {
+    id: raw.id,
+    heading: text(raw.heading) ?? "",
+    subheading: text(raw.subheading),
+    ctaLabel: text(raw.ctaLabel),
+    ctaCollectionHandle: cta && "handle" in cta ? cta.handle : null,
+    image: media && "image" in media ? (media.image ?? null) : null,
+  };
+}
+
+export type HeroSlide = ReturnType<typeof toHeroSlide>;
+
+type RawItem = Extract<
+  NonNullable<
+    NonNullable<MetaobjectSection["items"]>["references"]
+  >["nodes"][number],
+  { id: string }
+>;
+
+/** Empty when the video is missing or still processing. */
+function toStory(raw: RawItem) {
+  const video = referenceOf(raw.video);
+  const product = referenceOf(raw.product);
+  if (!video || !("sources" in video)) return [];
+  const files = video.sources
+    .filter((source) => source.mimeType === "video/mp4")
+    .sort((a, b) => a.height - b.height);
+  const large = files.findLast((file) => file.height <= 1280) ?? files[0];
+  if (!large) return [];
+  return [
+    {
+      id: raw.id,
+      title: text(raw.title) ?? "",
+      poster: video.previewImage?.url ?? null,
+      /** The smallest file, for the muted card preview. */
+      previewUrl: files[0].url,
+      videoUrl: large.url,
+      product: product && "handle" in product ? product : null,
+    },
+  ];
+}
+
+export type Story = ReturnType<typeof toStory>[number];
+
 function toSection(raw: MetaobjectSection) {
   const heading = text(raw.heading) ?? "";
   const subheading = text(raw.subheading);
 
   switch (raw.type) {
-    case "section_hero": {
-      const cta = referenceOf(raw.ctaCollection);
-      const media = referenceOf(raw.image);
+    case "section_hero":
       return {
         type: "hero" as const,
         id: raw.id,
+        slides: [
+          toHeroSlide(raw),
+          ...nodesOf(raw.slides).filter(having("id")).map(toHeroSlide),
+        ],
+      };
+    case "section_stories":
+      return {
+        type: "stories" as const,
+        id: raw.id,
         heading,
         subheading,
-        ctaLabel: text(raw.ctaLabel),
-        ctaCollectionHandle: cta && "handle" in cta ? cta.handle : null,
-        image: media && "image" in media ? (media.image ?? null) : null,
+        stories: nodesOf(raw.items).filter(having("id")).flatMap(toStory),
       };
-    }
     case "section_collections":
       return {
         type: "collections" as const,

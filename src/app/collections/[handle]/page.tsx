@@ -97,6 +97,7 @@ async function CollectionResults({
 
   return (
     <CollectionBrowser
+      mode="collection"
       id={data.collection.id}
       handle={data.collection.handle}
       productsCount={data.products.length}

@@ -142,6 +142,20 @@ dialog#cart-drawer[open]::backdrop {
     transition: none;
   }
 }
-body:has(dialog#cart-drawer[open]) {
+/* Search dialog: a sheet that drops from the top. */
+dialog#search-dialog {
+  position: fixed;
+  inset: 0 0 auto;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  border: 0;
+  padding: 0;
+}
+dialog#search-dialog::backdrop {
+  background: color-mix(in oklab, var(--espresso) 40%, transparent);
+}
+body:has(dialog:modal) {
   overflow: hidden;
 }

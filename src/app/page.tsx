@@ -5,6 +5,7 @@ import { FaqSection } from "@/components/home/faq-section";
 import { FeaturesSection } from "@/components/home/features-section";
 import { HeroSection } from "@/components/home/hero-section";
 import { ProductsSection } from "@/components/home/products-section";
+import { StoriesSection } from "@/components/home/stories-section";
 import { getLandingPage, type LandingSection } from "@/lib/catalog/content";
 import { site } from "@/lib/site";
 
@@ -38,6 +39,8 @@ function Section({
   switch (section.type) {
     case "hero":
       return <HeroSection {...section} primary={primary} />;
+    case "stories":
+      return <StoriesSection {...section} />;
     case "collections":
       return <CollectionsSection {...section} />;
     case "products":

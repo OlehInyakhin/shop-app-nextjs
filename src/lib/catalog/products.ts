@@ -11,14 +11,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
 import { IMAGE_FRAGMENT } from "@/lib/catalog/fragments";
+import { isGift } from "@/lib/gifts";
 import { staticStorefrontClient } from "@/lib/storefront-static";
 
 // Storefront search filter for products sold in the catalog: free cart-tier
 // gifts (tag `gift`) and the gift card stay out of listings.
 const SELLABLE_PRODUCTS_FILTER = "NOT tag:gift AND NOT product_type:giftcard";
-
-/** Tag of free cart-tier gifts: added by the cart, never sold on a PDP. */
-const GIFT_TAG = "gift";
 
 const VARIANT_FRAGMENT = gql(
   `
@@ -237,7 +235,7 @@ export function toProductFormData(product: ProductDetail): ProductFormData {
 export function isSellable(
   product: ProductDetail | null,
 ): product is ProductDetail {
-  return product != null && !product.tags.includes(GIFT_TAG);
+  return product != null && !isGift(product);
 }
 
 /** A product with its first available variant selected. */

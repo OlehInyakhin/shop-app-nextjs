@@ -24,6 +24,7 @@ Steps run in this order: `definitions`, `glazes`, `products`, `stock`, `collecti
 ## Images
 
 - `u:` entries are free-licence photos from [Unsplash](https://unsplash.com/license). Shopify downloads them from the Unsplash CDN.
+- `m:` entries (videos in `content.json`) are free [Mixkit](https://mixkit.co/license/) clips by ID, downloaded and uploaded to Files once and shared by several stories.
 - `a:` entries are files in `assets/`, uploaded through staged uploads. They were generated from Unsplash photos:
   - the coffee bags are labels drawn over a blank kraft pouch;
   - `everyday-mug-*` are glaze recolours of the white mug photo.

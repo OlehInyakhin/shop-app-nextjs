@@ -2,12 +2,13 @@ import { handleShopifyRoutes } from "@shopify/hydrogen";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { cartHandlers } from "@/lib/cart-handlers";
+import { predictiveSearchHandlers } from "@/lib/predictive-search-handlers";
 import { applyProxyResponseHeaders } from "@/lib/proxy-response-headers";
 import { routeTemplates } from "@/lib/route-templates";
 import { createRequestStorefrontClient } from "@/lib/storefront-client";
 
 /**
- * Hydrogen-owned routes (`/api/cart`, `/api/{version}/graphql.json`,
+ * Hydrogen-owned routes (`/api/cart`, `/api/predictive-search`, `/api/{version}/graphql.json`,
  * `/checkout`, cart permalinks, `/admin`, `/graphiql` in dev) short-circuit
  * here before Next routing. Storefront URL redirects run in `not-found.tsx`.
  */
@@ -20,7 +21,7 @@ export async function proxy(request: NextRequest) {
     requestContext,
     storefrontClient,
     routeTemplates,
-    handlers: [cartHandlers],
+    handlers: [cartHandlers, predictiveSearchHandlers],
   });
   if (shopifyRoute) return shopifyRoute;
 

@@ -1,80 +1,91 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { useProduct } from "@/components/product/product-form";
-import { ProductImageFrame } from "@/components/product/product-image-frame";
+import {
+  galleryClass,
+  GalleryEmpty,
+  GalleryImage,
+  galleryImages,
+  gallerySlideClass,
+} from "@/components/product/product-gallery-layout";
+import { ProductLightbox } from "@/components/product/product-lightbox";
+import { useCarousel } from "@/hooks/use-carousel";
 import type { ProductFormData } from "@/lib/catalog/products";
-import { cn } from "@/lib/utils";
 
+/** Tiles on desktop, a swipeable row on mobile; a click opens the lightbox. */
 export function ProductGallery({ product }: { product: ProductFormData }) {
   const { selectedVariant } = useProduct();
-  const images =
-    product.images.nodes.length > 0
-      ? product.images.nodes
-      : product.featuredImage
-        ? [product.featuredImage]
-        : [];
+  const images = galleryImages(product, selectedVariant?.image);
 
-  // A thumbnail pick holds until the shopper picks another variant: then the
-  // variant's own image takes over again.
-  const [picked, setPicked] = useState<{
-    variantId: string | undefined;
-    url: string;
-  } | null>(null);
-  const variantImageUrl = selectedVariant?.image?.url ?? images[0]?.url;
-  const activeUrl =
-    picked && picked.variantId === selectedVariant?.id
-      ? picked.url
-      : variantImageUrl;
-  const active =
-    images.find((image) => image.url === activeUrl) ??
-    selectedVariant?.image ??
-    images[0];
+  // Another variant photo comes first in the list: remount, so the carousel
+  // starts from it.
+  return images.length > 0 ? (
+    <Gallery key={images[0].url} images={images} title={product.title} />
+  ) : (
+    <GalleryEmpty />
+  );
+}
+
+function Gallery({
+  images,
+  title,
+}: {
+  images: ReturnType<typeof galleryImages>;
+  title: string;
+}) {
+  const {
+    ref,
+    index: active,
+    scrollTo,
+  } = useCarousel({
+    breakpoints: { "(min-width: 1024px)": { active: false } },
+  });
+  const [lightbox, setLightbox] = useState<{ open: boolean; index: number }>({
+    open: false,
+    index: 0,
+  });
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      <ProductImageFrame image={active} title={product.title} />
-      {images.length > 1 ? (
-        <ul
-          aria-label="Product images"
-          className="grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-3"
-        >
-          {images.map((image, index) => {
-            const isActive = image.url === active?.url;
-            return (
-              <li key={image.id ?? image.url}>
-                <button
-                  type="button"
-                  aria-label={`Show image ${index + 1} of ${images.length}`}
-                  aria-pressed={isActive}
-                  onClick={() =>
-                    setPicked({
-                      variantId: selectedVariant?.id,
-                      url: image.url,
-                    })
-                  }
-                  className={cn(
-                    "bg-secondary focus-visible:ring-ring relative block aspect-square w-full overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-                    isActive
-                      ? "ring-foreground ring-2 ring-offset-2"
-                      : "opacity-80 hover:opacity-100",
-                  )}
-                >
-                  <Image
-                    src={image.url}
-                    alt=""
-                    fill
-                    sizes="120px"
-                    className="object-cover"
-                  />
-                </button>
-              </li>
-            );
-          })}
+    <div className="relative">
+      <div ref={ref} className={galleryClass.viewport}>
+        <ul aria-label="Product images" className={galleryClass.track}>
+          {images.map((image, index) => (
+            <li
+              key={image.url}
+              className={gallerySlideClass(index, images.length)}
+            >
+              <button
+                type="button"
+                aria-label={`Open image ${index + 1} of ${images.length}`}
+                aria-haspopup="dialog"
+                onClick={() => setLightbox({ open: true, index })}
+                className="rounded-card focus-visible:ring-ring block w-full cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+              >
+                <GalleryImage image={image} title={title} index={index} />
+              </button>
+            </li>
+          ))}
         </ul>
+      </div>
+      {images.length > 1 ? (
+        <p
+          aria-hidden="true"
+          className="bg-paper/90 text-espresso pointer-events-none absolute right-3 bottom-3 rounded-full px-3 py-1 text-xs font-semibold tabular-nums lg:hidden"
+        >
+          {active + 1} / {images.length}
+        </p>
       ) : null}
+      <ProductLightbox
+        images={images}
+        title={title}
+        open={lightbox.open}
+        startIndex={lightbox.index}
+        onOpenChange={(open) => setLightbox((state) => ({ ...state, open }))}
+        // The mobile row follows, so closing does not jump back.
+        onIndexChange={(index) => scrollTo(index, true)}
+      />
     </div>
   );
 }

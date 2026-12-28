@@ -11,7 +11,11 @@
           "type": "single_line_text_field",
           "required": true
         },
-        { "key": "body", "name": "Body", "type": "multi_line_text_field" },
+        {
+          "key": "body",
+          "name": "Body",
+          "type": "multi_line_text_field"
+        },
         {
           "key": "icon",
           "name": "Icon",
@@ -38,6 +42,42 @@
           "name": "Answer",
           "type": "multi_line_text_field",
           "required": true
+        }
+      ]
+    },
+    {
+      "type": "hero_slide",
+      "name": "Hero slide",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Heading",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "subheading",
+          "name": "Subheading",
+          "type": "multi_line_text_field"
+        },
+        {
+          "key": "cta_label",
+          "name": "Button label",
+          "type": "single_line_text_field"
+        },
+        {
+          "key": "cta_collection",
+          "name": "Button collection",
+          "type": "collection_reference"
+        },
+        {
+          "key": "image",
+          "name": "Image",
+          "type": "file_reference",
+          "validations": {
+            "file_type_options": ["Image"]
+          }
         }
       ]
     },
@@ -71,7 +111,17 @@
           "key": "image",
           "name": "Image",
           "type": "file_reference",
-          "validations": { "file_type_options": ["Image"] }
+          "validations": {
+            "file_type_options": ["Image"]
+          }
+        },
+        {
+          "key": "slides",
+          "name": "More slides",
+          "type": "list.metaobject_reference",
+          "validations": {
+            "metaobject_definition_type": "hero_slide"
+          }
         }
       ]
     },
@@ -143,7 +193,9 @@
           "key": "items",
           "name": "Items",
           "type": "list.metaobject_reference",
-          "validations": { "metaobject_definition_type": "feature_item" }
+          "validations": {
+            "metaobject_definition_type": "feature_item"
+          }
         }
       ]
     },
@@ -162,7 +214,62 @@
           "key": "items",
           "name": "Questions",
           "type": "list.metaobject_reference",
-          "validations": { "metaobject_definition_type": "faq_item" }
+          "validations": {
+            "metaobject_definition_type": "faq_item"
+          }
+        }
+      ]
+    },
+    {
+      "type": "video_story",
+      "name": "Video story",
+      "displayNameKey": "title",
+      "fields": [
+        {
+          "key": "title",
+          "name": "Title",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "video",
+          "name": "Video (vertical 9:16)",
+          "type": "file_reference",
+          "required": true,
+          "validations": {
+            "file_type_options": ["Video"]
+          }
+        },
+        {
+          "key": "product",
+          "name": "Product",
+          "type": "product_reference"
+        }
+      ]
+    },
+    {
+      "type": "section_stories",
+      "name": "Section: video stories",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Heading",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "subheading",
+          "name": "Subheading",
+          "type": "multi_line_text_field"
+        },
+        {
+          "key": "items",
+          "name": "Stories",
+          "type": "list.metaobject_reference",
+          "validations": {
+            "metaobject_definition_type": "video_story"
+          }
         }
       ]
     },
@@ -187,7 +294,8 @@
               "section_collections",
               "section_products",
               "section_features",
-              "section_faq"
+              "section_faq",
+              "section_stories"
             ]
           }
         }
@@ -212,7 +320,37 @@
               "image": {
                 "src": "u:photo-1771736385651-c071580a9d78",
                 "alt": "A cup of coffee on a sunny windowsill"
-              }
+              },
+              "slides": [
+                {
+                  "type": "hero_slide",
+                  "handle": "home-hero-ceramics",
+                  "fields": {
+                    "heading": "Stoneware glazed by hand",
+                    "subheading": "Mugs, cups and plates in small batches. No two glazes land the same way.",
+                    "cta_label": "Shop ceramics",
+                    "cta_collection": "ceramics",
+                    "image": {
+                      "src": "u:photo-1633738542859-b70b0237b1be",
+                      "alt": "Blush glazed pitcher and cups"
+                    }
+                  }
+                },
+                {
+                  "type": "hero_slide",
+                  "handle": "home-hero-brewing",
+                  "fields": {
+                    "heading": "Slow down with a pour-over",
+                    "subheading": "A fluted dripper, a fresh roast and four quiet minutes.",
+                    "cta_label": "Shop brewing gear",
+                    "cta_collection": "brewing",
+                    "image": {
+                      "src": "u:photo-1759259639356-7c6e74eed1ec",
+                      "alt": "Water poured into a ceramic dripper"
+                    }
+                  }
+                }
+              ]
             }
           },
           {
@@ -231,6 +369,76 @@
               "subheading": "What our regulars come back for.",
               "collection": "bestsellers",
               "cta_label": "Shop bestsellers"
+            }
+          },
+          {
+            "type": "section_stories",
+            "handle": "home-stories",
+            "fields": {
+              "heading": "See it in the cup",
+              "subheading": "Short clips from the bar. Tap one to watch and shop it.",
+              "items": [
+                {
+                  "type": "video_story",
+                  "handle": "story-double-shot",
+                  "fields": {
+                    "title": "The double shot",
+                    "video": {
+                      "src": "m:41865",
+                      "alt": "Espresso running into a white cup"
+                    },
+                    "product": "house-espresso-blend"
+                  }
+                },
+                {
+                  "type": "video_story",
+                  "handle": "story-milk-pour",
+                  "fields": {
+                    "title": "The slow milk pour",
+                    "video": {
+                      "src": "m:5072",
+                      "alt": "Coffee poured into frothed milk"
+                    },
+                    "product": "latte-cup"
+                  }
+                },
+                {
+                  "type": "video_story",
+                  "handle": "story-fresh-roast",
+                  "fields": {
+                    "title": "Fresh from the roaster",
+                    "video": {
+                      "src": "m:42944",
+                      "alt": "Roasted coffee beans up close"
+                    },
+                    "product": "ethiopia-yirgacheffe"
+                  }
+                },
+                {
+                  "type": "video_story",
+                  "handle": "story-weekday-espresso",
+                  "fields": {
+                    "title": "Weekday espresso",
+                    "video": {
+                      "src": "m:41865",
+                      "alt": "Espresso running into a white cup"
+                    },
+                    "product": "espresso-cup-saucer"
+                  }
+                },
+                {
+                  "type": "video_story",
+                  "handle": "story-cappuccino",
+                  "fields": {
+                    "title": "Cappuccino weather",
+                    "video": {
+                      "src": "m:5072",
+                      "alt": "Coffee poured into frothed milk"
+                    },
+                    "product": "brazil-cerrado"
+                  }
+                }
+              ]
             }
           },
           {

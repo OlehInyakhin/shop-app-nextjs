@@ -25,13 +25,15 @@ import {
   requestFormSubmit,
   type Filter,
 } from "@/components/collection/collection-filters";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toHydrogenFilterInput } from "@/lib/filter-shapes";
 import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const FILTERS_ID = "collection-filters";
 
-const SORT_OPTIONS = [
+const COLLECTION_SORT_OPTIONS = [
   { label: "Featured", value: getSortByValue("COLLECTION_DEFAULT", false) },
   { label: "Best selling", value: getSortByValue("BEST_SELLING", false) },
   { label: "Price, low to high", value: getSortByValue("PRICE", false) },
@@ -41,20 +43,36 @@ const SORT_OPTIONS = [
   { label: "Newest", value: getSortByValue("CREATED", true) },
 ];
 
-interface CollectionBrowserProps {
-  id: string;
-  handle: string;
-  /** Products on the current page, from the same data as the grid. */
-  productsCount: number;
+const SEARCH_SORT_OPTIONS = [
+  { label: "Relevance", value: getSortByValue("RELEVANCE", false) },
+  { label: "Price, low to high", value: getSortByValue("PRICE", false) },
+  { label: "Price, high to low", value: getSortByValue("PRICE", true) },
+];
+
+type BrowseSource =
+  | {
+      mode: "collection";
+      id: string;
+      handle: string;
+      /** Products on the current page, from the same data as the grid. */
+      productsCount: number;
+    }
+  | {
+      mode: "search";
+      /** All matches; undefined when there was no term to search for. */
+      totalCount: number | undefined;
+    };
+
+type CollectionBrowserProps = BrowseSource & {
   /** The search string the server data was loaded with. */
   dataSearch: string;
   availableFilters: Filter[];
   currencyCode: CurrencyCode;
-  /** Collection URL: the GET form's action, so filters work without JS. */
+  /** Collection or search URL: the GET form's action, so filters work without JS. */
   action: string;
   /** Server-rendered grid and pagination. */
   children: ReactNode;
-}
+};
 
 export function CollectionBrowser(props: CollectionBrowserProps) {
   const router = useRouter();
@@ -63,12 +81,16 @@ export function CollectionBrowser(props: CollectionBrowserProps) {
 
   return (
     <CollectionProvider
-      data={{
-        id: props.id,
-        handle: props.handle,
-        productsCount: props.productsCount,
-        dataSearch: props.dataSearch,
-      }}
+      data={
+        props.mode === "collection"
+          ? {
+              id: props.id,
+              handle: props.handle,
+              productsCount: props.productsCount,
+              dataSearch: props.dataSearch,
+            }
+          : { totalCount: props.totalCount, dataSearch: props.dataSearch }
+      }
       urlSearch={searchParams.toString()}
       onChange={(search, strategy) => {
         const href = `${pathname}${search}`;
@@ -87,57 +109,66 @@ export function CollectionBrowser(props: CollectionBrowserProps) {
 // control is not submitted. Without JS the form still sends it (harmless).
 // An explicit sort choice still submits, even "Featured": without sort_by the
 // controller keeps the previous sort.
-function toggleDefaultSort(form: HTMLFormElement, submitting: boolean) {
+function toggleDefaultSort(
+  form: HTMLFormElement,
+  defaultSort: string,
+  submitting: boolean,
+) {
   const select = form.elements.namedItem("sort_by");
   if (!(select instanceof HTMLSelectElement)) return;
   if (submitting) {
     select.disabled =
-      select.dataset.changed !== "true" &&
-      select.value === SORT_OPTIONS[0].value;
+      select.dataset.changed !== "true" && select.value === defaultSort;
   } else {
     select.disabled = false;
     delete select.dataset.changed;
   }
 }
 
-function currentSortValue(state: CollectionState) {
+function currentSortValue(state: CollectionState, defaultSort: string) {
   return state.sortKey
     ? getSortByValue(state.sortKey, state.reverse)
-    : SORT_OPTIONS[0].value;
+    : defaultSort;
 }
 
-function BrowseForm({
-  availableFilters,
-  currencyCode,
-  action,
-  productsCount,
-  children,
-}: CollectionBrowserProps) {
+function BrowseForm(props: CollectionBrowserProps) {
+  const { availableFilters, currencyCode, action, children } = props;
   const state = useCollection();
   const { formProps } = useCollectionForm();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const pending = state.status === "loading";
   const hasFilters = availableFilters.length > 0;
+  const isSearch = props.mode === "search";
+  const sortOptions = isSearch ? SEARCH_SORT_OPTIONS : COLLECTION_SORT_OPTIONS;
+  const defaultSort = sortOptions[0].value;
+  const count = isSearch ? props.totalCount : props.productsCount;
 
   // The product grid stays outside the form: its cards contain add-to-cart
   // forms, and forms cannot be nested.
   return (
     <div
       className={cn(
-        "mt-10 grid gap-y-6",
+        "grid gap-y-6",
+        isSearch ? "mt-6" : "mt-10",
         hasFilters &&
           "lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12",
       )}
     >
+      {isSearch ? <SearchBox action={action} /> : null}
       <form
         {...formProps({
-          beforeSubmit: (event) => toggleDefaultSort(event.currentTarget, true),
-          afterSubmit: (event) => toggleDefaultSort(event.currentTarget, false),
+          beforeSubmit: (event) =>
+            toggleDefaultSort(event.currentTarget, defaultSort, true),
+          afterSubmit: (event) =>
+            toggleDefaultSort(event.currentTarget, defaultSort, false),
         })}
         method="get"
         action={action}
-        className="contents"
+        className={count === undefined ? "hidden" : "contents"}
       >
+        {state.query ? (
+          <input type="hidden" name="q" value={state.query} />
+        ) : null}
         {hasFilters ? (
           <aside
             id={FILTERS_ID}
@@ -175,7 +206,7 @@ function BrowseForm({
             <p className="text-muted-foreground text-sm" aria-live="polite">
               {pending
                 ? "Updating…"
-                : `${productsCount} ${productsCount === 1 ? "product" : "products"}`}
+                : `${count} ${count === 1 ? "product" : "products"}`}
             </p>
             <div className="flex items-center gap-2">
               {hasFilters ? (
@@ -200,7 +231,7 @@ function BrowseForm({
                 <span className="relative">
                   <select
                     name="sort_by"
-                    value={currentSortValue(state)}
+                    value={currentSortValue(state, defaultSort)}
                     onChange={(event) => {
                       event.currentTarget.dataset.changed = "true";
                       requestFormSubmit(event);
@@ -208,7 +239,7 @@ function BrowseForm({
                     aria-label="Sort by"
                     className="border-input bg-card focus-visible:ring-ring h-10 appearance-none rounded-full border pr-10 pl-4 text-sm font-semibold outline-none focus-visible:ring-2"
                   >
-                    {SORT_OPTIONS.map((option) => (
+                    {sortOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>
@@ -234,6 +265,7 @@ function BrowseForm({
           <ActiveFilters
             state={state}
             action={action}
+            defaultSort={defaultSort}
             availableFilters={availableFilters}
             currencyCode={currencyCode}
           />
@@ -253,6 +285,38 @@ function BrowseForm({
   );
 }
 
+/** The search page's own box: the collection store owns the term (`q`). */
+function SearchBox({ action }: { action: string }) {
+  const query = useCollection((state) => state.query) ?? "";
+  const { formProps } = useCollectionForm();
+
+  return (
+    <form
+      {...formProps()}
+      method="get"
+      action={action}
+      role="search"
+      className="mb-4 flex max-w-xl gap-2 lg:col-span-2"
+    >
+      <Input
+        // Uncontrolled for the no-JS submit; remounts when the term changes
+        // by submit or navigation, never while typing.
+        key={query}
+        type="search"
+        name="q"
+        defaultValue={query}
+        aria-label="Search products"
+        placeholder="Coffee, mug, espresso…"
+        autoComplete="off"
+        className="bg-card h-11 rounded-full px-5"
+      />
+      <Button type="submit" size="pill">
+        Search
+      </Button>
+    </form>
+  );
+}
+
 // The link still works without JavaScript and for modified clicks.
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return (
@@ -267,11 +331,13 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
 function ActiveFilters({
   state,
   action,
+  defaultSort,
   availableFilters,
   currencyCode,
 }: {
   state: CollectionState;
   action: string;
+  defaultSort: string;
   availableFilters: Filter[];
   currencyCode: CurrencyCode;
 }) {
@@ -280,7 +346,12 @@ function ActiveFilters({
 
   const currentParams = serializeCollectionParams(state);
   const resetParams = new URLSearchParams();
-  if (state.sortKey) resetParams.set("sort_by", currentSortValue(state));
+  if (state.query) {
+    currentParams.set("q", state.query);
+    resetParams.set("q", state.query);
+  }
+  if (state.sortKey)
+    resetParams.set("sort_by", currentSortValue(state, defaultSort));
   const resetSearch = resetParams.toString();
 
   return (
