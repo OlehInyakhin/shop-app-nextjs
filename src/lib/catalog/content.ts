@@ -14,6 +14,7 @@ import { loadQuizCoffees } from "@/lib/catalog/quiz";
 import { promoDeadline, type PromoSchedule } from "@/lib/countdown";
 import { site } from "@/lib/site";
 import { staticStorefrontClient } from "@/lib/storefront-static";
+import { CLOCK_TIME } from "@/lib/wall-clock";
 
 const SECTION_PRODUCTS_LIMIT = 4;
 
@@ -400,8 +401,6 @@ async function loadLooks(sectionId: string) {
   return nodesOf(data?.metaobject?.items).filter(having("id")).flatMap(toLook);
 }
 
-const DAILY_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 function toSchedule(raw: MetaobjectSection): PromoSchedule {
   const dailyTime = text(raw, "daily_time");
   return {
@@ -409,7 +408,7 @@ function toSchedule(raw: MetaobjectSection): PromoSchedule {
     startsAt: text(raw, "starts_at"),
     endsAt: text(raw, "ends_at"),
     // Midnight unless the owner set a valid time.
-    dailyTime: dailyTime && DAILY_TIME.test(dailyTime) ? dailyTime : "00:00",
+    dailyTime: dailyTime && CLOCK_TIME.test(dailyTime) ? dailyTime : "00:00",
   };
 }
 

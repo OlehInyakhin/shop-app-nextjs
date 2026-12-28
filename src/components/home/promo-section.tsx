@@ -10,17 +10,14 @@ import { defaultLocale } from "@/lib/money";
 import { routeTemplates } from "@/lib/route-templates";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { formatClockTime } from "@/lib/wall-clock";
 
 type PromoProps = Extract<LandingSection, { type: "promo" }>;
 
 /** Says in words what the timer counts to. */
 function scheduleNote({ mode, endsAt, dailyTime }: PromoSchedule) {
   if (mode === "daily") {
-    const time = new Date(`2000-01-01T${dailyTime}:00Z`).toLocaleTimeString(
-      defaultLocale,
-      { timeZone: "UTC", hour: "numeric", minute: "2-digit" },
-    );
-    return `Starts over every day at ${time} ET`;
+    return `Starts over every day at ${formatClockTime(dailyTime)} ET`;
   }
   if (!endsAt) return null;
   const end = new Date(endsAt).toLocaleString(defaultLocale, {

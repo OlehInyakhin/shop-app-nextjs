@@ -18,6 +18,7 @@ import type { ProductDetail } from "@/lib/catalog/products";
 interface ProductPreviewProps {
   product: ProductDetail;
   heading: ReactNode;
+  delivery: ReactNode;
   children?: ReactNode;
 }
 
@@ -29,6 +30,7 @@ interface ProductPreviewProps {
 export function ProductPreview({
   product,
   heading,
+  delivery,
   children,
 }: ProductPreviewProps) {
   const variant = product.selectedOrFirstAvailableVariant;
@@ -75,6 +77,7 @@ export function ProductPreview({
           </div>
         ) : null}
         <Skeleton className="h-12 w-full rounded-full" />
+        {variant?.availableForSale ? delivery : null}
         {children}
       </ProductBuyBox>
     </div>

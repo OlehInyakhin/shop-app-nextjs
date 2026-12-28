@@ -1375,7 +1375,7 @@ const CODE_UPDATE = `#graphql
 
 function seedPromo() {
   const promos = content.pages
-    .flatMap((page) => page.fields.sections)
+    .flatMap((page) => page.fields.sections ?? [])
     .filter(({ type, fields }) => type === "section_promo" && fields.code);
   for (const { fields } of promos) {
     const { code } = fields;

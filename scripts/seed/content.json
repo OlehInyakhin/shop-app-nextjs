@@ -472,6 +472,102 @@
       ]
     },
     {
+      "type": "delivery_settings",
+      "name": "Delivery settings",
+      "displayNameKey": "title",
+      "fields": [
+        {
+          "key": "title",
+          "name": "Name (admin only)",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "order_by",
+          "name": "Order by, HH:MM, store time: later orders start the next working day",
+          "type": "single_line_text_field",
+          "required": true,
+          "validations": {
+            "regex": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        {
+          "key": "days",
+          "name": "Working days",
+          "type": "list.single_line_text_field",
+          "required": true,
+          "validations": {
+            "choices": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+          }
+        },
+        {
+          "key": "handling_min",
+          "name": "Until shipped, working days: from",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "handling_max",
+          "name": "Until shipped, working days: to",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "standard_min",
+          "name": "Standard, working days: from",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "standard_max",
+          "name": "Standard, working days: to",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "express_min",
+          "name": "Express, working days: from",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "express_max",
+          "name": "Express, working days: to",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "60"
+          }
+        },
+        {
+          "key": "holidays",
+          "name": "Days without work and delivery",
+          "type": "list.date"
+        }
+      ]
+    },
+    {
       "type": "landing_page",
       "name": "Landing page",
       "displayNameKey": "title",
@@ -851,6 +947,29 @@
               ]
             }
           }
+        ]
+      }
+    },
+    {
+      "type": "delivery_settings",
+      "handle": "default",
+      "fields": {
+        "title": "Delivery settings",
+        "order_by": "14:00",
+        "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "handling_min": 1,
+        "handling_max": 2,
+        "standard_min": 3,
+        "standard_max": 5,
+        "express_min": 1,
+        "express_max": 2,
+        "holidays": [
+          "2027-01-01",
+          "2027-05-31",
+          "2027-07-05",
+          "2027-09-06",
+          "2027-11-25",
+          "2027-12-24"
         ]
       }
     }

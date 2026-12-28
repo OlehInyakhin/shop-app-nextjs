@@ -21,6 +21,8 @@ export interface ProductDetailsProps {
   product: ProductFormData;
   /** Server-rendered type, title and rating. */
   heading: ReactNode;
+  /** Delivery dates, shown while the selected variant can be bought. */
+  delivery: ReactNode;
   /** Server-rendered description and specs, shown under the buy box. */
   children?: ReactNode;
 }
@@ -28,6 +30,7 @@ export interface ProductDetailsProps {
 export function ProductDetails({
   product,
   heading,
+  delivery,
   children,
 }: ProductDetailsProps) {
   const router = useRouter();
@@ -61,11 +64,17 @@ export function ProductDetails({
           </div>
           <VariantSelector product={product} searchParams={searchParams} />
           <AddToCart product={product} onAdded={openCartDrawer} />
+          <WhenAvailable>{delivery}</WhenAvailable>
           {children}
         </ProductBuyBox>
       </ProductProvider>
     </ProductView>
   );
+}
+
+function WhenAvailable({ children }: { children: ReactNode }) {
+  const { selectedVariant } = useProduct();
+  return selectedVariant?.availableForSale ? children : null;
 }
 
 function SelectedPrice({ product }: { product: ProductFormData }) {

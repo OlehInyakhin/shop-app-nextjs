@@ -1,27 +1,16 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { useNow } from "@/hooks/use-now";
 import {
   promoDeadline,
   splitDuration,
   type PromoSchedule,
 } from "@/lib/countdown";
 
-function subscribeToClock(onTick: () => void) {
-  const timer = setInterval(onTick, 1000);
-  return () => clearInterval(timer);
-}
-
-/** Current time in whole seconds; `null` in the cached server HTML. */
-function useNow() {
-  return useSyncExternalStore<number | null>(
-    subscribeToClock,
-    () => Math.floor(Date.now() / 1000) * 1000,
-    () => null,
-  );
-}
+const SECOND = 1000;
 
 interface PromoBannerProps {
   headingId: string;
@@ -45,7 +34,7 @@ export function PromoBanner({
   note,
   children,
 }: PromoBannerProps) {
-  const now = useNow();
+  const now = useNow(SECOND);
   const deadline = now === null ? null : promoDeadline(schedule, now, timeZone);
   if (now !== null && deadline === null) return null;
 

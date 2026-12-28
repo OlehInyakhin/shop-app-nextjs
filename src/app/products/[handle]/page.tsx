@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { DeliveryEstimate } from "@/components/product/delivery-estimate";
 import { ProductDetails } from "@/components/product/product-details";
 import { ProductHeading } from "@/components/product/product-heading";
 import { productLayoutClass } from "@/components/product/product-layout";
@@ -19,6 +20,9 @@ import {
   toProductFormData,
   type ProductDetail,
 } from "@/lib/catalog/products";
+import { getDeliverySettings } from "@/lib/catalog/delivery";
+import { site } from "@/lib/site";
+import { formatClockTime } from "@/lib/wall-clock";
 import { toURLSearchParams } from "@/lib/search-params";
 
 export async function generateStaticParams() {
@@ -81,12 +85,24 @@ async function ProductContent({
 
   const heading = <ProductHeading product={product} />;
   const specs = <ProductSpecs product={product} />;
+  const deliverySettings = await getDeliverySettings();
+  const delivery = deliverySettings ? (
+    <DeliveryEstimate
+      settings={deliverySettings}
+      timeZone={site.timeZone}
+      orderByLabel={formatClockTime(deliverySettings.orderBy)}
+    />
+  ) : null;
 
   return (
     <>
       <Suspense
         fallback={
-          <ProductPreview product={product} heading={heading}>
+          <ProductPreview
+            product={product}
+            heading={heading}
+            delivery={delivery}
+          >
             {specs}
           </ProductPreview>
         }
@@ -95,6 +111,7 @@ async function ProductContent({
           product={product}
           searchParams={searchParams}
           heading={heading}
+          delivery={delivery}
         >
           {specs}
         </SelectedProduct>
@@ -115,10 +132,12 @@ async function SelectedProduct({
   product,
   searchParams,
   heading,
+  delivery,
   children,
 }: Pick<PageProps<"/products/[handle]">, "searchParams"> & {
   product: ProductDetail;
   heading: ReactNode;
+  delivery: ReactNode;
   children: ReactNode;
 }) {
   const search = toURLSearchParams(await searchParams).toString();
@@ -128,6 +147,7 @@ async function SelectedProduct({
     <ProductDetails
       product={toProductFormData(selected ?? product)}
       heading={heading}
+      delivery={delivery}
     >
       {children}
     </ProductDetails>

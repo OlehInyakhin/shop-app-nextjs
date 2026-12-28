@@ -1,3 +1,5 @@
+import { wallSeconds } from "@/lib/wall-clock";
+
 /**
  * When a promo runs. `dates`: one countdown to `endsAt`. `daily`: a countdown
  * to `dailyTime` that starts over every day; `startsAt` / `endsAt` then limit
@@ -14,20 +16,6 @@ export interface PromoSchedule {
 
 const DAY = 86_400;
 const HALF_DAY = DAY / 2;
-
-/** Seconds since midnight on the wall clock of `timeZone`. */
-function wallSeconds(time: number, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(time);
-  const part = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return part("hour") * 3600 + part("minute") * 60 + part("second");
-}
 
 function nextDaily(now: number, dailyTime: string, timeZone: string) {
   const [hours, minutes] = dailyTime.split(":").map(Number);
