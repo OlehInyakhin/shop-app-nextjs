@@ -167,6 +167,31 @@ test("free gift follows the cart value @mobile", async ({ page }) => {
   await expect(cartLink(page)).toHaveAccessibleName("Cart, 1 item");
 });
 
+test("free shipping counts the value after a discount code", async ({
+  page,
+}) => {
+  await addMug(page);
+  const cart = drawer(page);
+  const quantity = cart.getByRole("textbox", { name: /Quantity/ });
+  await quantity.fill("2");
+  await quantity.press("Enter");
+  await expect(cart.getByRole("status")).toHaveText(
+    "You're $14.00 away from free US shipping.",
+  );
+
+  await cart.getByLabel("Discount code", { exact: true }).fill("NEWYEAR10");
+  await cart.getByRole("button", { name: "Apply" }).click();
+  await expect(cart.getByText("NEWYEAR10", { exact: true })).toBeVisible();
+  await expect(
+    cart.getByRole("link", { name: "Checkout", exact: true }),
+  ).toBeVisible();
+  const applies = await cart.getByText("does not apply").isHidden();
+  test.skip(!applies, "The promo code is not running");
+  await expect(cart.getByText("You're $19.60 away from")).toBeVisible();
+  // The gift stays: its threshold ignores the code.
+  await expect(cart.getByText("Gift with your order")).toBeVisible();
+});
+
 test("cart suggestions add a product in place @mobile", async ({ page }) => {
   await addMug(page);
   const cart = drawer(page);

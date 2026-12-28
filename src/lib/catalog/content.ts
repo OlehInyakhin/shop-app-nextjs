@@ -10,12 +10,86 @@ import {
   IMAGE_FRAGMENT,
   PRODUCT_CARD_FRAGMENT,
 } from "@/lib/catalog/fragments";
+import { promoDeadline, type PromoSchedule } from "@/lib/countdown";
+import { site } from "@/lib/site";
 import { staticStorefrontClient } from "@/lib/storefront-static";
 
 const SECTION_PRODUCTS_LIMIT = 4;
 
+const SECTION_ITEM_FRAGMENT = gql(`
+  fragment SectionItemFields on Metaobject {
+    id
+    fields {
+      key
+      value
+    }
+    video: field(key: "video") {
+      reference {
+        ... on Video {
+          alt
+          previewImage {
+            url
+          }
+          sources {
+            url
+            mimeType
+            height
+          }
+        }
+      }
+    }
+    product: field(key: "product") {
+      reference {
+        ... on Product {
+          handle
+          title
+          featuredImage {
+            url
+          }
+          priceRange {
+            minVariantPrice {
+              amount
+              currencyCode
+            }
+          }
+        }
+      }
+    }
+  }
+`);
+
+const HERO_SLIDE_FRAGMENT = gql(
+  `
+  fragment HeroSlideFields on Metaobject {
+    id
+    fields {
+      key
+      value
+    }
+    ctaCollection: field(key: "cta_collection") {
+      reference {
+        ... on Collection {
+          handle
+        }
+      }
+    }
+    image: field(key: "image") {
+      reference {
+        ... on MediaImage {
+          image {
+            ...ImageFields
+          }
+        }
+      }
+    }
+  }
+`,
+  [IMAGE_FRAGMENT],
+);
+
 // One flat selection for every section type (see scripts/seed/content.json):
-// a field that a type lacks comes back as null.
+// text comes as key/value `fields`, references get an alias each and are null
+// when a type lacks them.
 const LANDING_PAGE_QUERY = gql(
   `
   query LandingPage(
@@ -26,7 +100,8 @@ const LANDING_PAGE_QUERY = gql(
   ) @inContext(country: $country, language: $language) {
     metaobject(handle: { type: "landing_page", handle: $handle }) {
       id
-      title: field(key: "title") {
+      fields {
+        key
         value
       }
       sections: field(key: "sections") {
@@ -35,13 +110,8 @@ const LANDING_PAGE_QUERY = gql(
             ... on Metaobject {
               id
               type
-              heading: field(key: "heading") {
-                value
-              }
-              subheading: field(key: "subheading") {
-                value
-              }
-              ctaLabel: field(key: "cta_label") {
+              fields {
+                key
                 value
               }
               ctaCollection: field(key: "cta_collection") {
@@ -55,32 +125,7 @@ const LANDING_PAGE_QUERY = gql(
                 references(first: 6) {
                   nodes {
                     ... on Metaobject {
-                      id
-                      heading: field(key: "heading") {
-                        value
-                      }
-                      subheading: field(key: "subheading") {
-                        value
-                      }
-                      ctaLabel: field(key: "cta_label") {
-                        value
-                      }
-                      ctaCollection: field(key: "cta_collection") {
-                        reference {
-                          ... on Collection {
-                            handle
-                          }
-                        }
-                      }
-                      image: field(key: "image") {
-                        reference {
-                          ... on MediaImage {
-                            image {
-                              ...ImageFields
-                            }
-                          }
-                        }
-                      }
+                      ...HeroSlideFields
                     }
                   }
                 }
@@ -119,50 +164,75 @@ const LANDING_PAGE_QUERY = gql(
                 references(first: 20) {
                   nodes {
                     ... on Metaobject {
+                      ...SectionItemFields
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`,
+  [
+    IMAGE_FRAGMENT,
+    COLLECTION_CARD_FRAGMENT,
+    PRODUCT_CARD_FRAGMENT,
+    HERO_SLIDE_FRAGMENT,
+    SECTION_ITEM_FRAGMENT,
+  ],
+);
+
+// The looks of one `section_looks`. A query of its own: together with the page
+// query it exceeds TypeScript's recursion limit in the gql() types.
+const LOOKS_QUERY = gql(
+  `
+  query Looks($id: ID!, $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    metaobject(id: $id) {
+      items: field(key: "items") {
+        references(first: 6) {
+          nodes {
+            ... on Metaobject {
+              id
+              fields {
+                key
+                value
+              }
+              image: field(key: "image") {
+                reference {
+                  ... on MediaImage {
+                    image {
+                      ...ImageFields
+                    }
+                  }
+                }
+              }
+              points: field(key: "points") {
+                references(first: 6) {
+                  nodes {
+                    ... on Metaobject {
                       id
-                      title: field(key: "title") {
+                      fields {
+                        key
                         value
                       }
-                      body: field(key: "body") {
-                        value
-                      }
-                      icon: field(key: "icon") {
-                        value
-                      }
-                      question: field(key: "question") {
-                        value
-                      }
-                      answer: field(key: "answer") {
-                        value
-                      }
-                      video: field(key: "video") {
+                      variant: field(key: "variant") {
                         reference {
-                          ... on Video {
-                            alt
-                            previewImage {
-                              url
+                          ... on ProductVariant {
+                            selectedOptions {
+                              name
+                              value
                             }
-                            sources {
-                              url
-                              mimeType
-                              height
+                            price {
+                              amount
+                              currencyCode
                             }
-                          }
-                        }
-                      }
-                      product: field(key: "product") {
-                        reference {
-                          ... on Product {
-                            handle
-                            title
-                            featuredImage {
-                              url
-                            }
-                            priceRange {
-                              minVariantPrice {
-                                amount
-                                currencyCode
-                              }
+                            product {
+                              handle
+                              title
                             }
                           }
                         }
@@ -178,7 +248,7 @@ const LANDING_PAGE_QUERY = gql(
     }
   }
 `,
-  [IMAGE_FRAGMENT, COLLECTION_CARD_FRAGMENT, PRODUCT_CARD_FRAGMENT],
+  [IMAGE_FRAGMENT],
 );
 
 type RawSection = NonNullable<
@@ -193,8 +263,11 @@ type RawSection = NonNullable<
 
 type MetaobjectSection = Extract<RawSection, { type: string }>;
 
-function text(field: { value: string | null } | null | undefined) {
-  return field?.value?.trim() || null;
+function text(
+  { fields }: { fields: Array<{ key: string; value: string | null }> },
+  key: string,
+) {
+  return fields.find((field) => field.key === key)?.value?.trim() || null;
 }
 
 function referenceOf<T>(
@@ -217,7 +290,7 @@ function having<K extends string>(key: K) {
 
 type RawHeroSlide = Pick<
   MetaobjectSection,
-  "id" | "heading" | "subheading" | "ctaLabel" | "ctaCollection" | "image"
+  "id" | "fields" | "ctaCollection" | "image"
 >;
 
 function toHeroSlide(raw: RawHeroSlide) {
@@ -225,9 +298,9 @@ function toHeroSlide(raw: RawHeroSlide) {
   const media = referenceOf(raw.image);
   return {
     id: raw.id,
-    heading: text(raw.heading) ?? "",
-    subheading: text(raw.subheading),
-    ctaLabel: text(raw.ctaLabel),
+    heading: text(raw, "heading") ?? "",
+    subheading: text(raw, "subheading"),
+    ctaLabel: text(raw, "cta_label"),
     ctaCollectionHandle: cta && "handle" in cta ? cta.handle : null,
     image: media && "image" in media ? (media.image ?? null) : null,
   };
@@ -255,7 +328,7 @@ function toStory(raw: RawItem) {
   return [
     {
       id: raw.id,
-      title: text(raw.title) ?? "",
+      title: text(raw, "title") ?? "",
       poster: video.previewImage?.url ?? null,
       /** The smallest file, for the muted card preview. */
       previewUrl: files[0].url,
@@ -267,9 +340,75 @@ function toStory(raw: RawItem) {
 
 export type Story = ReturnType<typeof toStory>[number];
 
-function toSection(raw: MetaobjectSection) {
-  const heading = text(raw.heading) ?? "";
-  const subheading = text(raw.subheading);
+type RawLook = Extract<
+  NonNullable<
+    NonNullable<
+      NonNullable<
+        StorefrontApi.ResultOf<typeof LOOKS_QUERY>["metaobject"]
+      >["items"]
+    >["references"]
+  >["nodes"][number],
+  { id: string }
+>;
+
+/** Empty without a photo; points without a published product are dropped. */
+function toLook(raw: RawLook) {
+  const media = referenceOf(raw.image);
+  const image = media && "image" in media ? media.image : null;
+  if (!image) return [];
+  return [
+    {
+      id: raw.id,
+      title: text(raw, "title") ?? "",
+      image,
+      points: nodesOf(raw.points)
+        .filter(having("id"))
+        .flatMap((point) => {
+          const variant = referenceOf(point.variant);
+          if (!variant || !("product" in variant)) return [];
+          return [
+            {
+              id: point.id,
+              /** Percent of the whole photo. */
+              x: Number(text(point, "pos_x") ?? 50),
+              y: Number(text(point, "pos_y") ?? 50),
+              handle: variant.product.handle,
+              title: variant.product.title,
+              options: variant.selectedOptions,
+              price: variant.price,
+            },
+          ];
+        }),
+    },
+  ];
+}
+
+export type Look = ReturnType<typeof toLook>[number];
+
+async function loadLooks(sectionId: string) {
+  const { data, errors } = await staticStorefrontClient.graphql(LOOKS_QUERY, {
+    variables: { id: sectionId },
+  });
+  assertNoGraphQLErrors("Looks", errors);
+  return nodesOf(data?.metaobject?.items).filter(having("id")).flatMap(toLook);
+}
+
+const DAILY_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function toSchedule(raw: MetaobjectSection): PromoSchedule {
+  const dailyTime = text(raw, "daily_time");
+  return {
+    mode: text(raw, "mode") === "daily" ? "daily" : "dates",
+    startsAt: text(raw, "starts_at"),
+    endsAt: text(raw, "ends_at"),
+    // Midnight unless the owner set a valid time.
+    dailyTime: dailyTime && DAILY_TIME.test(dailyTime) ? dailyTime : "00:00",
+  };
+}
+
+async function toSection(raw: MetaobjectSection) {
+  const heading = text(raw, "heading") ?? "";
+  const subheading = text(raw, "subheading");
 
   switch (raw.type) {
     case "section_hero":
@@ -305,9 +444,35 @@ function toSection(raw: MetaobjectSection) {
         id: raw.id,
         heading,
         subheading,
-        ctaLabel: text(raw.ctaLabel),
+        ctaLabel: text(raw, "cta_label"),
         collectionHandle: collection.handle,
         products: collection.products.nodes,
+      };
+    }
+    case "section_looks":
+      return {
+        type: "looks" as const,
+        id: raw.id,
+        heading,
+        subheading,
+        looks: await loadLooks(raw.id),
+      };
+    case "section_promo": {
+      const schedule = toSchedule(raw);
+      // Runs inside "use cache": a promo that starts shows up within an hour,
+      // and the end is exact because the browser hides the banner itself.
+      if (promoDeadline(schedule, Date.now(), site.timeZone) === null)
+        return null;
+      const cta = referenceOf(raw.ctaCollection);
+      return {
+        type: "promo" as const,
+        id: raw.id,
+        heading,
+        subheading,
+        code: text(raw, "code"),
+        ctaLabel: text(raw, "cta_label"),
+        ctaCollectionHandle: cta && "handle" in cta ? cta.handle : null,
+        schedule,
       };
     }
     case "section_features":
@@ -319,9 +484,9 @@ function toSection(raw: MetaobjectSection) {
           .filter(having("id"))
           .map((item) => ({
             id: item.id,
-            title: text(item.title) ?? "",
-            body: text(item.body),
-            icon: text(item.icon),
+            title: text(item, "title") ?? "",
+            body: text(item, "body"),
+            icon: text(item, "icon"),
           })),
       };
     case "section_faq":
@@ -333,8 +498,8 @@ function toSection(raw: MetaobjectSection) {
           .filter(having("id"))
           .map((item) => ({
             id: item.id,
-            question: text(item.question) ?? "",
-            answer: text(item.answer) ?? "",
+            question: text(item, "question") ?? "",
+            answer: text(item, "answer") ?? "",
           })),
       };
     default:
@@ -343,7 +508,7 @@ function toSection(raw: MetaobjectSection) {
   }
 }
 
-export type LandingSection = NonNullable<ReturnType<typeof toSection>>;
+export type LandingSection = NonNullable<Awaited<ReturnType<typeof toSection>>>;
 
 /** A `landing_page` metaobject with its sections in admin order. */
 export async function getLandingPage(handle: string) {
@@ -360,10 +525,12 @@ export async function getLandingPage(handle: string) {
   const page = data?.metaobject;
   if (!page) return null;
 
-  const sections = nodesOf(page.sections)
-    .filter(having("type"))
-    .map(toSection)
-    .filter((section) => section !== null);
+  const sections = await Promise.all(
+    nodesOf(page.sections).filter(having("type")).map(toSection),
+  );
 
-  return { title: text(page.title), sections };
+  return {
+    title: text(page, "title"),
+    sections: sections.filter((section) => section !== null),
+  };
 }

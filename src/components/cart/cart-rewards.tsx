@@ -19,15 +19,20 @@ const threshold = new Intl.NumberFormat(defaultLocale, {
   maximumFractionDigits: 0,
 });
 
-function progressMessage(total: number, rewards: CartReward[]) {
-  const next = rewards.find((reward) => reward.threshold > total);
+type Progress = CartReward & {
+  /** Cart value that counts toward this step. */
+  value: number;
+};
+
+function progressMessage(steps: Progress[]) {
+  const next = steps.find((step) => step.threshold > step.value);
   if (!next) return "You've unlocked every reward.";
 
-  const away = formatPrice(toRewardMoney(next.threshold - total));
+  const away = formatPrice(toRewardMoney(next.threshold - next.value));
   // One gift per order: the next one takes the place of the current one.
   const upgrades =
     next.gift &&
-    rewards.some((reward) => reward.gift && reward.threshold <= total);
+    steps.some((step) => step.gift && step.threshold <= step.value);
   return upgrades
     ? `You're ${away} away from swapping your gift for ${next.title}.`
     : `You're ${away} away from ${next.title}.`;
@@ -43,9 +48,18 @@ export function CartRewards() {
   const stale = useCart(
     (state) => state.loading || state.revalidating || !!state.pending.cost,
   );
+  const cost = useCart((state) => state.data.cost?.totalAmount);
   const total = paidTotal(lines, rewards);
 
   if (rewards.length === 0 || lines.length === 0 || total === null) return null;
+
+  // Shopify compares free shipping with the value after discount codes, and
+  // free gifts with the value before them.
+  const discounted = cost ? Math.min(total, Number(cost.amount)) : total;
+  const steps = rewards.map((reward) => ({
+    ...reward,
+    value: reward.gift ? total : discounted,
+  }));
 
   return (
     <div className="flex flex-col gap-3">
@@ -56,16 +70,16 @@ export function CartRewards() {
           stale && "opacity-40",
         )}
       >
-        {progressMessage(total, rewards)}
+        {progressMessage(steps)}
       </p>
       <ol className="flex gap-1.5">
-        {rewards.map((reward, index) => {
-          const from = rewards[index - 1]?.threshold ?? 0;
-          const share = (total - from) / (reward.threshold - from);
+        {steps.map((step, index) => {
+          const from = steps[index - 1]?.threshold ?? 0;
+          const share = (step.value - from) / (step.threshold - from);
           const reached = share >= 1;
-          const Icon = reached ? Check : reward.gift ? Gift : Truck;
+          const Icon = reached ? Check : step.gift ? Gift : Truck;
           return (
-            <li key={reward.id} className="flex flex-1 flex-col gap-1.5">
+            <li key={step.id} className="flex flex-1 flex-col gap-1.5">
               <span
                 aria-hidden="true"
                 className="bg-secondary block h-1.5 overflow-hidden rounded-full"
@@ -84,9 +98,9 @@ export function CartRewards() {
                 )}
               >
                 <Icon aria-hidden="true" className="size-3.5" />
-                {threshold.format(reward.threshold)}
+                {threshold.format(step.threshold)}
                 <span className="sr-only">
-                  {`: ${reward.title}${reached ? ", reached" : ""}`}
+                  {`: ${step.title}${reached ? ", reached" : ""}`}
                 </span>
               </span>
             </li>

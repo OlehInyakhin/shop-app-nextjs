@@ -2,7 +2,7 @@
 
 import { ProductView } from "@shopify/hydrogen/react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactElement } from "react";
 
 import { AddToCart } from "@/components/product/add-to-cart";
 import { ProductProvider, useProduct } from "@/components/product/product-form";
@@ -33,7 +33,20 @@ export function QuickAdd({ handle, title, variantId }: QuickAddProps) {
   return variantId ? (
     <AddSingleVariant title={title} variantId={variantId} />
   ) : (
-    <ChooseVariant handle={handle} title={title} />
+    <QuickAddDialog
+      handle={handle}
+      title={title}
+      trigger={
+        <Button
+          variant="outline"
+          size="pill"
+          className={buttonClass}
+          aria-label={`Choose options for ${title}`}
+        >
+          Choose options
+        </Button>
+      }
+    />
   );
 }
 
@@ -72,12 +85,24 @@ type LoadState =
   | { status: "error" }
   | { status: "ready"; product: ProductFormData };
 
-function ChooseVariant({ handle, title }: { handle: string; title: string }) {
+/** Product details and options in a dialog, without leaving the page. */
+export function QuickAddDialog({
+  handle,
+  title,
+  trigger,
+  initialOptions = [],
+}: {
+  handle: string;
+  title: string;
+  /** The button that opens the dialog. */
+  trigger: ReactElement;
+  initialOptions?: { name: string; value: string }[];
+}) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const latestRequest = useRef(0);
 
-  async function load(options: { name: string; value: string }[] = []) {
+  async function load(options: { name: string; value: string }[]) {
     const request = ++latestRequest.current;
     const search = new URLSearchParams(
       options.map(({ name, value }) => [name, value]),
@@ -101,7 +126,7 @@ function ChooseVariant({ handle, title }: { handle: string; title: string }) {
 
   function retry() {
     setState({ status: "loading" });
-    void load();
+    void load(initialOptions);
   }
 
   return (
@@ -112,18 +137,7 @@ function ChooseVariant({ handle, title }: { handle: string; title: string }) {
         if (nextOpen) retry();
       }}
     >
-      <DialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="pill"
-            className={buttonClass}
-            aria-label={`Choose options for ${title}`}
-          />
-        }
-      >
-        Choose options
-      </DialogTrigger>
+      <DialogTrigger render={trigger} />
       <DialogContent className="rounded-card max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 text-base sm:max-w-xl">
         <DialogTitle className="pr-8 text-2xl leading-tight font-extrabold">
           {title}

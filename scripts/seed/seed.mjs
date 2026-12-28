@@ -3,7 +3,7 @@
 //   node scripts/seed/seed.mjs [step...]
 //
 // Steps: definitions, glazes, products, stock, collections, menus, content,
-// reviews, pairs, rewards (default: all, in that order). Products and content entries are upserted by
+// reviews, pairs, rewards, promo (default: all, in that order). Products and content entries are upserted by
 // handle, so a rerun updates them in place; collections are recreated, so
 // rerun menus, content and rewards after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
 // itself, "a:" entries are files in ./assets, uploaded through staged uploads.
@@ -861,6 +861,29 @@ async function contentVideo(type, handle, key, video) {
   return id;
 }
 
+const PRODUCT_VARIANTS = `#graphql
+  query ProductVariants($handle: String!) {
+    productByIdentifier(identifier: { handle: $handle }) {
+      variants(first: 100) {
+        nodes { id selectedOptions { value } }
+      }
+    }
+  }
+`;
+
+// "product-handle" (first variant) or "product-handle:Option value".
+function variantId(value) {
+  const [handle, option] = value.split(":");
+  const variants =
+    admin(PRODUCT_VARIANTS, { handle }).productByIdentifier?.variants.nodes ??
+    [];
+  const variant = option
+    ? variants.find((v) => v.selectedOptions.some((o) => o.value === option))
+    : variants[0];
+  if (!variant) throw new Error(`Variant ${value} missing`);
+  return variant.id;
+}
+
 async function contentValue(entry, key, type, value, collectionId) {
   const ref = (handle) => {
     const id = collectionId(handle);
@@ -884,6 +907,8 @@ async function contentValue(entry, key, type, value, collectionId) {
         throw new Error(`${entry.handle}.${key}: product ${value} missing`);
       return id;
     }
+    case "variant_reference":
+      return variantId(value);
     case "metaobject_reference":
     case "mixed_reference":
       return upsertEntry(value, collectionId);
@@ -1318,6 +1343,66 @@ function seedRewards() {
   }
 }
 
+// ---------------------------------------------------------------------- promo
+// The discount code behind `section_promo`. It runs exactly as long as the
+// timer in content.json shows, so the countdown is never made up.
+
+const PROMO_PERCENTAGE = 0.1;
+
+const CODE_DISCOUNT = `#graphql
+  query CodeDiscount($code: String!) {
+    codeDiscountNodeByCode(code: $code) { id }
+  }
+`;
+
+const CODE_CREATE = `#graphql
+  mutation CodeCreate($input: DiscountCodeBasicInput!) {
+    discountCodeBasicCreate(basicCodeDiscount: $input) {
+      codeDiscountNode { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const CODE_UPDATE = `#graphql
+  mutation CodeUpdate($id: ID!, $input: DiscountCodeBasicInput!) {
+    discountCodeBasicUpdate(id: $id, basicCodeDiscount: $input) {
+      codeDiscountNode { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+function seedPromo() {
+  const promos = content.pages
+    .flatMap((page) => page.fields.sections)
+    .filter(({ type, fields }) => type === "section_promo" && fields.code);
+  for (const { fields } of promos) {
+    const { code } = fields;
+    const input = {
+      title: code,
+      code,
+      startsAt: fields.starts_at ?? new Date().toISOString(),
+      endsAt: fields.ends_at ?? null,
+      context: { all: "ALL" },
+      customerGets: {
+        value: { percentage: PROMO_PERCENTAGE },
+        items: { all: true },
+      },
+      // Free gifts and free shipping keep working with the code.
+      combinesWith: {
+        productDiscounts: true,
+        orderDiscounts: true,
+        shippingDiscounts: true,
+      },
+    };
+    const id = admin(CODE_DISCOUNT, { code }).codeDiscountNodeByCode?.id;
+    if (id) admin(CODE_UPDATE, { id, input });
+    else admin(CODE_CREATE, { input });
+    log(`code ${code} ${id ? "updated" : "created"}`);
+  }
+}
+
 // ----------------------------------------------------------------------- main
 
 const STEPS = [
@@ -1331,6 +1416,7 @@ const STEPS = [
   "reviews",
   "pairs",
   "rewards",
+  "promo",
 ];
 const args = process.argv.slice(2);
 const steps = args.filter((a) => STEPS.includes(a));
@@ -1348,5 +1434,6 @@ for (const step of steps.length ? steps : STEPS) {
   if (step === "reviews") seedReviews(productFilter);
   if (step === "pairs") seedPairs();
   if (step === "rewards") seedRewards();
+  if (step === "promo") seedPromo();
 }
 log("done");

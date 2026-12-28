@@ -9,7 +9,7 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Dev store: `nextjs-headless-store-bgs2ipvn.myshopify.com` (admin: `https://admin.shopify.com/store/nextjs-headless-store-bgs2ipvn`), shop ID `80046325909`.
 - Markets: US, CA. Currencies: USD, CAD. Language: EN. Storefront password-protected (dev store).
 - Storefront API version: `2026-10`, pinned by the installed `@shopify/hydrogen` (2026.10.x). Shopify drops versions after ~12 months: upgrading Hydrogen is how the API version moves.
-- Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). Homepage content: metaobject `landing_page` `home` with ordered section metaobjects (`scripts/seed/content.json`, read in `src/lib/catalog/content.ts`). A new section type needs a definition in `content.json`, a case in `toSection` and a component in `src/components/home/`.
+- Catalog: Kiln & Bean coffee, ceramics and cart-tier gifts (`dev-plan.md` 4.1). Homepage content: metaobject `landing_page` `home` with ordered section metaobjects (`scripts/seed/content.json`, read in `src/lib/catalog/content.ts`). A new section type needs a definition in `content.json`, a case in `toSection` and a component in `src/components/home/`. `LANDING_PAGE_QUERY` is near TypeScript's recursion limit (TS2589): give a section with nested references its own query, like `LOOKS_QUERY`.
 - Admin API via Shopify CLI: `shopify store execute -s <domain> -q '...'`. Needs `shopify store auth` first (interactive, run by the owner). Mutations need `--allow-mutations` and explicit approval.
 - Inventory lives at "Shop location" (`gid://shopify/Location/90019233941`), the only location in a delivery profile. Storefront `availableForSale` with `@inContext(country)` ignores stock at other locations, so stock elsewhere shows as sold out.
 - Catalog seed: `npm run seed` (`scripts/seed/`, data in `catalog.json`, `content.json` and `reviews.json`).
@@ -35,8 +35,11 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
   - Drawer (`src/components/cart/cart-drawer.tsx`, native `<dialog>`) is rendered once in the layout; open it with `openCartDrawer()` from `src/lib/cart-drawer.ts`. `/cart` is its fallback and shares the same line items and summary.
   - Quick add on cards: one variant adds directly, several open a dialog fed by `GET /api/products/[handle]`. Cards therefore contain a `<form>`: never render them inside another form.
   - Rewards: `cart_reward` metaobjects (`src/lib/catalog/rewards.ts`) drive the progress bar; `CartGiftSync` adds, swaps and removes the one free gift (highest step reached) by the rule in `src/lib/cart-rewards.ts`. Shopify automatic discounts make it free: a threshold lives in both places (`npm run seed -- rewards`).
+  - The free shipping step uses the cart value after discount codes, gift steps the value before them: that is how Shopify applies them.
   - Suggestions in the cart add a variant directly: a Base UI dialog would open under the native modal drawer. Pairs come from `getProductPairs` (Search & Discovery complementary products, then related).
   - `/cart` is the only page that works without JS. It uses `instant = false` and awaits the cart. Do not add a root `loading.tsx`: its Suspense boundary hides the page until JS runs.
+
+- Promo timer (`section_promo`, `src/lib/countdown.ts`): modes `dates` and `daily`. The browser counts and hides the banner; the server drops a promo that is not running when the page cache refreshes. The discount code is separate and must have the same dates (`npm run seed -- content promo`).
 
 ## Caching rules
 

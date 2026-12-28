@@ -4,6 +4,8 @@ export const site = {
   tagline: "Small-batch coffee and stoneware for slow mornings.",
   description:
     "Specialty coffee roasted in small batches and hand-glazed stoneware to drink it from.",
+  /** Shop time zone (Settings > General in the admin). */
+  timeZone: "America/New_York",
   menus: {
     main: "main-menu",
     footer: "footer",

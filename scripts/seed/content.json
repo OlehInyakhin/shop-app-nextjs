@@ -274,6 +274,161 @@
       ]
     },
     {
+      "type": "look_point",
+      "name": "Look point",
+      "displayNameKey": "title",
+      "fields": [
+        {
+          "key": "title",
+          "name": "Name (admin only)",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "variant",
+          "name": "Product variant",
+          "type": "variant_reference",
+          "required": true
+        },
+        {
+          "key": "pos_x",
+          "name": "From the left, % of the photo",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "100"
+          }
+        },
+        {
+          "key": "pos_y",
+          "name": "From the top, % of the photo",
+          "type": "number_integer",
+          "required": true,
+          "validations": {
+            "min": "0",
+            "max": "100"
+          }
+        }
+      ]
+    },
+    {
+      "type": "look",
+      "name": "Look",
+      "displayNameKey": "title",
+      "fields": [
+        {
+          "key": "title",
+          "name": "Title",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "image",
+          "name": "Photo (vertical 4:5 or taller)",
+          "type": "file_reference",
+          "required": true,
+          "validations": {
+            "file_type_options": ["Image"]
+          }
+        },
+        {
+          "key": "points",
+          "name": "Points",
+          "type": "list.metaobject_reference",
+          "validations": {
+            "metaobject_definition_type": "look_point"
+          }
+        }
+      ]
+    },
+    {
+      "type": "section_looks",
+      "name": "Section: shop the look",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Heading",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "subheading",
+          "name": "Subheading",
+          "type": "multi_line_text_field"
+        },
+        {
+          "key": "items",
+          "name": "Looks",
+          "type": "list.metaobject_reference",
+          "validations": {
+            "metaobject_definition_type": "look"
+          }
+        }
+      ]
+    },
+    {
+      "type": "section_promo",
+      "name": "Section: promo with timer",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Heading",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "subheading",
+          "name": "Subheading",
+          "type": "multi_line_text_field"
+        },
+        {
+          "key": "code",
+          "name": "Discount code (create it in Discounts)",
+          "type": "single_line_text_field"
+        },
+        {
+          "key": "cta_label",
+          "name": "Button label",
+          "type": "single_line_text_field"
+        },
+        {
+          "key": "cta_collection",
+          "name": "Button collection",
+          "type": "collection_reference"
+        },
+        {
+          "key": "mode",
+          "name": "Timer: dates (once) or daily (starts over every day)",
+          "type": "single_line_text_field",
+          "required": true,
+          "validations": {
+            "choices": ["dates", "daily"]
+          }
+        },
+        {
+          "key": "starts_at",
+          "name": "Start (daily: optional)",
+          "type": "date_time"
+        },
+        {
+          "key": "ends_at",
+          "name": "End (daily: optional)",
+          "type": "date_time"
+        },
+        {
+          "key": "daily_time",
+          "name": "Daily: time the timer runs to, HH:MM, store time",
+          "type": "single_line_text_field",
+          "validations": {
+            "regex": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        }
+      ]
+    },
+    {
       "type": "landing_page",
       "name": "Landing page",
       "displayNameKey": "title",
@@ -295,7 +450,9 @@
               "section_products",
               "section_features",
               "section_faq",
-              "section_stories"
+              "section_stories",
+              "section_looks",
+              "section_promo"
             ]
           }
         }
@@ -354,6 +511,21 @@
             }
           },
           {
+            "type": "section_promo",
+            "handle": "home-promo",
+            "fields": {
+              "heading": "New Year sale: 10% off everything",
+              "subheading": "Start the year with a fresh bag and a new cup. Enter the code in your cart.",
+              "code": "NEWYEAR10",
+              "cta_label": "Shop the sale",
+              "cta_collection": "all",
+              "mode": "dates",
+              "starts_at": "2026-12-28T05:00:00Z",
+              "ends_at": "2027-01-11T04:59:00Z",
+              "daily_time": "00:00"
+            }
+          },
+          {
             "type": "section_collections",
             "handle": "home-collections",
             "fields": {
@@ -369,6 +541,82 @@
               "subheading": "What our regulars come back for.",
               "collection": "bestsellers",
               "cta_label": "Shop bestsellers"
+            }
+          },
+          {
+            "type": "section_looks",
+            "handle": "home-looks",
+            "fields": {
+              "heading": "Shop the look",
+              "subheading": "Tap a point to see what is in the photo.",
+              "items": [
+                {
+                  "type": "look",
+                  "handle": "look-pour-over",
+                  "fields": {
+                    "title": "The slow pour-over",
+                    "image": {
+                      "src": "u:photo-1759259639356-7c6e74eed1ec",
+                      "alt": "Water poured into a white dripper over a glass server"
+                    },
+                    "points": [
+                      {
+                        "type": "look_point",
+                        "handle": "look-pour-over-dripper",
+                        "fields": {
+                          "title": "Dripper",
+                          "variant": "pour-over-dripper",
+                          "pos_x": 55,
+                          "pos_y": 54
+                        }
+                      },
+                      {
+                        "type": "look_point",
+                        "handle": "look-pour-over-coffee",
+                        "fields": {
+                          "title": "Coffee in the server",
+                          "variant": "ethiopia-yirgacheffe",
+                          "pos_x": 57,
+                          "pos_y": 83
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "look",
+                  "handle": "look-espresso-bar",
+                  "fields": {
+                    "title": "The espresso round",
+                    "image": {
+                      "src": "u:photo-1549723392-cf65fcbc3972",
+                      "alt": "Black espresso cups and saucers on a wooden table"
+                    },
+                    "points": [
+                      {
+                        "type": "look_point",
+                        "handle": "look-espresso-cup",
+                        "fields": {
+                          "title": "Charcoal cup and saucer",
+                          "variant": "espresso-cup-saucer:Charcoal",
+                          "pos_x": 36,
+                          "pos_y": 87
+                        }
+                      },
+                      {
+                        "type": "look_point",
+                        "handle": "look-espresso-coffee",
+                        "fields": {
+                          "title": "Espresso in the cup",
+                          "variant": "house-espresso-blend",
+                          "pos_x": 24,
+                          "pos_y": 40
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
             }
           },
           {
