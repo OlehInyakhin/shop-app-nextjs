@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { ProductDetails } from "@/components/product/product-details";
 import { ProductHeading } from "@/components/product/product-heading";
 import { productLayoutClass } from "@/components/product/product-layout";
+import { ProductPairs } from "@/components/product/product-pairs";
 import { ProductPreview } from "@/components/product/product-preview";
 import { ProductReviews } from "@/components/product/product-reviews";
 import { ProductSpecs } from "@/components/product/product-specs";
@@ -96,6 +97,9 @@ async function ProductContent({
         >
           {specs}
         </SelectedProduct>
+      </Suspense>
+      <Suspense fallback={null}>
+        <ProductPairs handle={product.handle} />
       </Suspense>
       <ProductReviews product={product} />
     </>

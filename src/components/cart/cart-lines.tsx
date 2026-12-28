@@ -7,16 +7,19 @@ import {
   CartLineItem,
   CartLineSkeleton,
 } from "@/components/cart/cart-line-item";
+import { useCartRewards } from "@/components/cart/cart-rewards-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { closeCartDrawer } from "@/lib/cart-drawer";
+import { isRewardGift } from "@/lib/cart-rewards";
 import { routeTemplates } from "@/lib/route-templates";
 import { cn } from "@/lib/utils";
 
 /** Line items with their loading and empty states (drawer and /cart). */
 export function CartLines() {
   const lines = useCart((state) => state.data.lines.nodes);
+  const rewards = useCartRewards();
   const loading = useCart((state) => state.loading);
   // The first add has no line to show until Shopify answers.
   const adding = useCart((state) => state.pending.cost ?? false);
@@ -41,10 +44,14 @@ export function CartLines() {
     );
   }
 
+  // The free gift goes last, after what the shopper picked.
+  const gifts = lines.filter((line) => isRewardGift(line, rewards));
+  const ordered = [...lines.filter((line) => !gifts.includes(line)), ...gifts];
+
   return (
     <>
       <ul className="divide-border divide-y">
-        {lines.map((line) => (
+        {ordered.map((line) => (
           <CartLineItem key={line.id} line={line} />
         ))}
       </ul>

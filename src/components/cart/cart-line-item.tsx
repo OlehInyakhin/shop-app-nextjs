@@ -1,15 +1,17 @@
 "use client";
 
 import { getStandardRoute, type CartLine } from "@shopify/hydrogen";
-import { Minus, Plus } from "lucide-react";
+import { Gift, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useId, type FormEvent } from "react";
+import { useId } from "react";
 
 import { errorMessages } from "@/components/cart/cart-errors";
+import { useCartRewards } from "@/components/cart/cart-rewards-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart, useCartForm } from "@/lib/cart";
-import { closeCartDrawer } from "@/lib/cart-drawer";
+import { closeCartDrawer, keepFocusInCart } from "@/lib/cart-drawer";
+import { isFree, isRewardGift } from "@/lib/cart-rewards";
 import { formatPrice, isDiscounted } from "@/lib/money";
 import { routeTemplates } from "@/lib/route-templates";
 import { cn } from "@/lib/utils";
@@ -21,15 +23,9 @@ function visibleOptions(line: CartLine) {
   );
 }
 
-/** Removing a line unmounts the focused button: keep focus inside the cart. */
-function keepFocusInCart(event: FormEvent<HTMLFormElement>) {
-  event.currentTarget
-    .closest<HTMLElement>("[data-cart-region]")
-    ?.focus({ preventScroll: true });
-}
-
 export function CartLineItem({ line }: { line: CartLine }) {
   const { merchandise } = line;
+  const rewards = useCartRewards();
   const pending = useCart((state) => state.pending.lines.has(line.id));
   const errors = useCart((state) => state.errors.lines.get(line.id));
   const errorId = useId();
@@ -40,6 +36,10 @@ export function CartLineItem({ line }: { line: CartLine }) {
   const { product, image } = merchandise;
   const options = visibleOptions(line);
   const { subtotalAmount, totalAmount } = line.cost;
+  // Added and removed by CartGiftSync; gifts have no product page. One that
+  // is charged for keeps its controls, so it can be removed without JS.
+  const isGift = isRewardGift(line, rewards);
+  const isFreeGift = isGift && isFree(line);
 
   return (
     <li className="flex gap-4 py-5">
@@ -59,7 +59,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
         <div className="flex justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-base leading-snug font-bold">
-              {product.handle ? (
+              {product.handle && !isGift ? (
                 <Link
                   href={getStandardRoute(routeTemplates, "product", {
                     productHandle: product.handle,
@@ -85,7 +85,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
               pending && "opacity-40",
             )}
           >
-            {formatPrice(totalAmount)}
+            {isFreeGift ? "Free" : formatPrice(totalAmount)}
             {isDiscounted(totalAmount, subtotalAmount) ? (
               <s className="text-muted-foreground block font-normal">
                 <span className="sr-only">Before discount </span>
@@ -95,12 +95,19 @@ export function CartLineItem({ line }: { line: CartLine }) {
           </p>
         </div>
 
-        <LineQuantity
-          line={line}
-          title={product.title}
-          pending={pending}
-          errorId={messages.length > 0 ? errorId : undefined}
-        />
+        {isFreeGift ? (
+          <p className="flex items-center gap-1.5 text-sm font-semibold">
+            <Gift aria-hidden="true" className="size-4" />
+            Gift with your order
+          </p>
+        ) : (
+          <LineQuantity
+            line={line}
+            title={product.title}
+            pending={pending}
+            errorId={messages.length > 0 ? errorId : undefined}
+          />
+        )}
 
         {messages.length > 0 ? (
           <p id={errorId} role="alert" className="text-destructive text-sm">

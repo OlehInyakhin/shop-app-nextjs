@@ -34,6 +34,8 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - Cart: Hydrogen cart handlers + `CartProvider`, cart ID in a cookie. No zustand, no client-side persistence of cart data.
   - Drawer (`src/components/cart/cart-drawer.tsx`, native `<dialog>`) is rendered once in the layout; open it with `openCartDrawer()` from `src/lib/cart-drawer.ts`. `/cart` is its fallback and shares the same line items and summary.
   - Quick add on cards: one variant adds directly, several open a dialog fed by `GET /api/products/[handle]`. Cards therefore contain a `<form>`: never render them inside another form.
+  - Rewards: `cart_reward` metaobjects (`src/lib/catalog/rewards.ts`) drive the progress bar; `CartGiftSync` adds, swaps and removes the one free gift (highest step reached) by the rule in `src/lib/cart-rewards.ts`. Shopify automatic discounts make it free: a threshold lives in both places (`npm run seed -- rewards`).
+  - Suggestions in the cart add a variant directly: a Base UI dialog would open under the native modal drawer. Pairs come from `getProductPairs` (Search & Discovery complementary products, then related).
   - `/cart` is the only page that works without JS. It uses `instant = false` and awaits the cart. Do not add a root `loading.tsx`: its Suspense boundary hides the page until JS runs.
 
 ## Caching rules

@@ -4,6 +4,7 @@ import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { CartProviders } from "@/components/providers/cart-providers";
+import { getCartRewards } from "@/lib/catalog/rewards";
 import { manrope } from "@/lib/fonts";
 import { site } from "@/lib/site";
 
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
   applicationName: site.name,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Cached, so the layout stays part of the static shell.
+  const rewards = await getCartRewards();
+
   return (
     <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <head>
@@ -37,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <CartProviders>
+        <CartProviders rewards={rewards}>
           <Header />
           <main id="main" className="flex flex-1 flex-col">
             {children}

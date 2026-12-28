@@ -3,7 +3,6 @@
   "location": "gid://shopify/Location/90019233941",
   "publication": "gid://shopify/Publication/229273141397",
   "defaultStock": 40,
-
   "glazes": [
     {
       "handle": "oat",
@@ -69,7 +68,6 @@
       "pattern": 2874
     }
   ],
-
   "metafieldDefinitions": [
     {
       "key": "origin",
@@ -126,7 +124,6 @@
       "description": ""
     }
   ],
-
   "images": {
     "mug-oat": {
       "src": "u:photo-1514228742587-6b1558fcca3d",
@@ -273,18 +270,19 @@
       "alt": "Coffee sampler bag"
     }
   },
-
   "coffeeOptions": {
     "sizes": ["250 g", "1 kg"],
     "grinds": ["Whole bean", "Espresso", "Filter"]
   },
-
   "products": [
     {
       "kind": "coffee",
       "handle": "ethiopia-yirgacheffe",
       "title": "Ethiopia Yirgacheffe",
-      "prices": { "250 g": "18.00", "1 kg": "58.00" },
+      "prices": {
+        "250 g": "18.00",
+        "1 kg": "58.00"
+      },
       "images": ["bag-ethiopia-yirgacheffe", "beans-scatter"],
       "tags": ["single-origin", "light-roast", "filter"],
       "description": "<p>A bright, floral washed coffee from smallholder farms around Yirgacheffe. Jasmine on the nose, bergamot and ripe peach in the cup, with a clean tea-like finish.</p><p>Roasted light to keep the florals. Best as pour-over or batch brew.</p>",
@@ -300,7 +298,10 @@
       "kind": "coffee",
       "handle": "colombia-huila",
       "title": "Colombia Huila",
-      "prices": { "250 g": "16.00", "1 kg": "52.00" },
+      "prices": {
+        "250 g": "16.00",
+        "1 kg": "52.00"
+      },
       "images": ["bag-colombia-huila", "beans-bag"],
       "tags": ["single-origin", "medium-roast", "espresso", "filter"],
       "description": "<p>Sweet and balanced, from family farms on the slopes of Huila. Red apple and caramel up front, cocoa as it cools.</p><p>An easy everyday coffee that works for filter and espresso alike.</p>",
@@ -316,7 +317,10 @@
       "kind": "coffee",
       "handle": "kenya-nyeri",
       "title": "Kenya Nyeri",
-      "prices": { "250 g": "20.00", "1 kg": "64.00" },
+      "prices": {
+        "250 g": "20.00",
+        "1 kg": "64.00"
+      },
       "images": ["bag-kenya-nyeri", "beans-scatter"],
       "tags": ["single-origin", "light-roast", "filter"],
       "description": "<p>Juicy and vivid SL28 and SL34 lots from Nyeri cooperatives. Blackcurrant and pink grapefruit, rounded off with brown sugar.</p><p>Shines as pour-over; try it iced in summer.</p>",
@@ -332,8 +336,14 @@
       "kind": "coffee",
       "handle": "brazil-cerrado",
       "title": "Brazil Cerrado",
-      "prices": { "250 g": "14.00", "1 kg": "46.00" },
-      "compareAt": { "250 g": "16.00", "1 kg": "52.00" },
+      "prices": {
+        "250 g": "14.00",
+        "1 kg": "46.00"
+      },
+      "compareAt": {
+        "250 g": "16.00",
+        "1 kg": "52.00"
+      },
       "images": ["bag-brazil-cerrado", "beans-pile"],
       "tags": ["single-origin", "medium-dark-roast", "espresso", "sale"],
       "description": "<p>A comforting natural-process coffee from the Cerrado Mineiro plateau. Hazelnut, milk chocolate and toffee, with a heavy, round body.</p><p>Great with milk and in a moka pot.</p>",
@@ -349,7 +359,10 @@
       "kind": "coffee",
       "handle": "guatemala-antigua",
       "title": "Guatemala Antigua",
-      "prices": { "250 g": "17.00", "1 kg": "54.00" },
+      "prices": {
+        "250 g": "17.00",
+        "1 kg": "54.00"
+      },
       "images": ["bag-guatemala-antigua", "beans-bag"],
       "tags": ["single-origin", "medium-roast", "espresso", "filter"],
       "description": "<p>Grown in volcanic soil around Antigua. Dark chocolate and orange zest with a gentle warm spice on the finish.</p><p>Versatile: espresso, French press or drip.</p>",
@@ -365,7 +378,10 @@
       "kind": "coffee",
       "handle": "house-espresso-blend",
       "title": "House Espresso Blend",
-      "prices": { "250 g": "15.00", "1 kg": "48.00" },
+      "prices": {
+        "250 g": "15.00",
+        "1 kg": "48.00"
+      },
       "images": ["bag-house-espresso-blend", "beans-pile"],
       "tags": ["blend", "medium-dark-roast", "espresso"],
       "description": "<p>Our everyday espresso: natural Brazil for body, washed Colombia for sweetness. Cocoa, molasses and toasted almond, forgiving to dial in.</p><p>Built for milk drinks, solid as a straight shot.</p>",
@@ -381,7 +397,10 @@
       "kind": "coffee",
       "handle": "decaf-peru",
       "title": "Decaf Peru",
-      "prices": { "250 g": "16.00", "1 kg": "52.00" },
+      "prices": {
+        "250 g": "16.00",
+        "1 kg": "52.00"
+      },
       "soldOut": ["1 kg"],
       "images": ["bag-decaf-peru", "beans-scatter"],
       "tags": ["single-origin", "decaf", "medium-roast"],
@@ -394,7 +413,6 @@
         "altitude": "1,400–1,800 m"
       }
     },
-
     {
       "kind": "ceramic",
       "handle": "everyday-mug",
@@ -402,10 +420,22 @@
       "category": "hg-11-10-5-5",
       "price": "28.00",
       "glazes": [
-        { "glaze": "oat", "image": "mug-oat" },
-        { "glaze": "sage", "image": "mug-sage" },
-        { "glaze": "terracotta", "image": "mug-terracotta" },
-        { "glaze": "espresso", "image": "mug-espresso" }
+        {
+          "glaze": "oat",
+          "image": "mug-oat"
+        },
+        {
+          "glaze": "sage",
+          "image": "mug-sage"
+        },
+        {
+          "glaze": "terracotta",
+          "image": "mug-terracotta"
+        },
+        {
+          "glaze": "espresso",
+          "image": "mug-espresso"
+        }
       ],
       "extraImages": ["mug-lifestyle"],
       "tags": ["mug", "bestseller"],
@@ -424,9 +454,18 @@
       "category": "hg-11-10-5-2",
       "price": "24.00",
       "glazes": [
-        { "glaze": "oat", "image": "espresso-oat" },
-        { "glaze": "cobalt", "image": "espresso-cobalt" },
-        { "glaze": "charcoal", "image": "espresso-charcoal" }
+        {
+          "glaze": "oat",
+          "image": "espresso-oat"
+        },
+        {
+          "glaze": "cobalt",
+          "image": "espresso-cobalt"
+        },
+        {
+          "glaze": "charcoal",
+          "image": "espresso-charcoal"
+        }
       ],
       "tags": ["cup", "espresso"],
       "description": "<p>A thick-walled 80 ml cup that holds heat for a proper shot, with a matching saucer.</p>",
@@ -444,9 +483,19 @@
       "category": "hg-11-10-5-2",
       "price": "30.00",
       "glazes": [
-        { "glaze": "oat", "image": "latte-oat" },
-        { "glaze": "sage", "image": "latte-sage" },
-        { "glaze": "mustard", "image": "latte-mustard", "soldOut": true }
+        {
+          "glaze": "oat",
+          "image": "latte-oat"
+        },
+        {
+          "glaze": "sage",
+          "image": "latte-sage"
+        },
+        {
+          "glaze": "mustard",
+          "image": "latte-mustard",
+          "soldOut": true
+        }
       ],
       "tags": ["cup", "bestseller"],
       "description": "<p>A wide cup for flat whites and lattes, shaped to help you pour latte art.</p>",
@@ -481,8 +530,14 @@
       "price": "22.00",
       "compareAt": "26.00",
       "glazes": [
-        { "glaze": "oat", "image": "plate-oat" },
-        { "glaze": "ocean", "image": "plate-ocean" }
+        {
+          "glaze": "oat",
+          "image": "plate-oat"
+        },
+        {
+          "glaze": "ocean",
+          "image": "plate-ocean"
+        }
       ],
       "tags": ["plate", "sale"],
       "description": "<p>A 20 cm plate for pastries, toast and everything in between.</p>",
@@ -500,8 +555,14 @@
       "category": "hg-3-67",
       "price": "34.00",
       "glazes": [
-        { "glaze": "oat", "image": "vase-oat" },
-        { "glaze": "cobalt", "image": "vase-cobalt" }
+        {
+          "glaze": "oat",
+          "image": "vase-oat"
+        },
+        {
+          "glaze": "cobalt",
+          "image": "vase-cobalt"
+        }
       ],
       "extraImages": ["vase-group"],
       "tags": ["vase", "decor"],
@@ -520,8 +581,14 @@
       "category": "hg-11-10-7-7",
       "price": "32.00",
       "glazes": [
-        { "glaze": "oat", "image": "pitcher-oat" },
-        { "glaze": "blush", "image": "pitcher-blush" }
+        {
+          "glaze": "oat",
+          "image": "pitcher-oat"
+        },
+        {
+          "glaze": "blush",
+          "image": "pitcher-blush"
+        }
       ],
       "extraImages": ["pitcher-detail"],
       "tags": ["pitcher", "brewing"],
@@ -533,7 +600,6 @@
         "microwave_safe": false
       }
     },
-
     {
       "kind": "gift",
       "handle": "gift-postcard-set",
@@ -575,7 +641,6 @@
       "description": "<p>Three 50 g bags of this month's origins. Our thank-you for trying something new.</p>"
     }
   ],
-
   "collections": [
     {
       "handle": "all",
@@ -584,8 +649,16 @@
       "description": "<p>Every coffee and every piece of stoneware we make.</p>",
       "match": "ANY",
       "rules": [
-        { "column": "TYPE", "relation": "EQUALS", "condition": "Coffee" },
-        { "column": "TYPE", "relation": "EQUALS", "condition": "Ceramics" }
+        {
+          "column": "TYPE",
+          "relation": "EQUALS",
+          "condition": "Coffee"
+        },
+        {
+          "column": "TYPE",
+          "relation": "EQUALS",
+          "condition": "Ceramics"
+        }
       ]
     },
     {
@@ -594,7 +667,11 @@
       "image": "beans-pile",
       "description": "<p>Single origins and blends, roasted every week in small batches.</p>",
       "rules": [
-        { "column": "TYPE", "relation": "EQUALS", "condition": "Coffee" }
+        {
+          "column": "TYPE",
+          "relation": "EQUALS",
+          "condition": "Coffee"
+        }
       ]
     },
     {
@@ -603,7 +680,11 @@
       "image": "vase-group",
       "description": "<p>Stoneware for the coffee table, glazed in small runs.</p>",
       "rules": [
-        { "column": "TYPE", "relation": "EQUALS", "condition": "Ceramics" }
+        {
+          "column": "TYPE",
+          "relation": "EQUALS",
+          "condition": "Ceramics"
+        }
       ]
     },
     {
@@ -640,19 +721,39 @@
       "hidden": true,
       "image": "tote",
       "description": "<p>Free gifts unlocked by cart value. Not sold separately in the main catalog.</p>",
-      "rules": [{ "column": "TAG", "relation": "EQUALS", "condition": "gift" }]
+      "rules": [
+        {
+          "column": "TAG",
+          "relation": "EQUALS",
+          "condition": "gift"
+        }
+      ]
     }
   ],
-
   "menus": [
     {
       "handle": "main-menu",
       "title": "Main menu",
       "items": [
-        { "title": "Shop all", "type": "CATALOG" },
-        { "title": "Coffee", "type": "COLLECTION", "collection": "coffee" },
-        { "title": "Ceramics", "type": "COLLECTION", "collection": "ceramics" },
-        { "title": "Brewing", "type": "COLLECTION", "collection": "brewing" },
+        {
+          "title": "Shop all",
+          "type": "CATALOG"
+        },
+        {
+          "title": "Coffee",
+          "type": "COLLECTION",
+          "collection": "coffee"
+        },
+        {
+          "title": "Ceramics",
+          "type": "COLLECTION",
+          "collection": "ceramics"
+        },
+        {
+          "title": "Brewing",
+          "type": "COLLECTION",
+          "collection": "brewing"
+        },
         {
           "title": "Bestsellers",
           "type": "COLLECTION",
@@ -664,11 +765,91 @@
       "handle": "footer",
       "title": "Footer menu",
       "items": [
-        { "title": "Coffee", "type": "COLLECTION", "collection": "coffee" },
-        { "title": "Ceramics", "type": "COLLECTION", "collection": "ceramics" },
-        { "title": "Brewing", "type": "COLLECTION", "collection": "brewing" },
-        { "title": "Shop all", "type": "CATALOG" }
+        {
+          "title": "Coffee",
+          "type": "COLLECTION",
+          "collection": "coffee"
+        },
+        {
+          "title": "Ceramics",
+          "type": "COLLECTION",
+          "collection": "ceramics"
+        },
+        {
+          "title": "Brewing",
+          "type": "COLLECTION",
+          "collection": "brewing"
+        },
+        {
+          "title": "Shop all",
+          "type": "CATALOG"
+        }
       ]
     }
-  ]
+  ],
+  "rewards": [
+    {
+      "handle": "gift-postcards",
+      "title": "a free postcard set",
+      "threshold": "40.00",
+      "gift": "gift-postcard-set"
+    },
+    {
+      "handle": "free-shipping",
+      "title": "free US shipping",
+      "threshold": "70.00"
+    },
+    {
+      "handle": "gift-tote",
+      "title": "a free canvas tote",
+      "threshold": "75.00",
+      "gift": "gift-canvas-tote"
+    },
+    {
+      "handle": "gift-mini-cup",
+      "title": "a free mini espresso cup",
+      "threshold": "120.00",
+      "gift": "gift-mini-espresso-cup"
+    }
+  ],
+  "pairs": {
+    "ethiopia-yirgacheffe": [
+      "pour-over-dripper",
+      "serving-pitcher",
+      "everyday-mug"
+    ],
+    "kenya-nyeri": ["pour-over-dripper", "serving-pitcher", "everyday-mug"],
+    "colombia-huila": ["pour-over-dripper", "latte-cup", "side-plate"],
+    "guatemala-antigua": ["latte-cup", "pour-over-dripper", "side-plate"],
+    "brazil-cerrado": ["espresso-cup-saucer", "latte-cup", "side-plate"],
+    "house-espresso-blend": [
+      "espresso-cup-saucer",
+      "latte-cup",
+      "serving-pitcher"
+    ],
+    "decaf-peru": ["everyday-mug", "side-plate", "pour-over-dripper"],
+    "everyday-mug": ["colombia-huila", "side-plate", "pour-over-dripper"],
+    "espresso-cup-saucer": [
+      "house-espresso-blend",
+      "brazil-cerrado",
+      "side-plate"
+    ],
+    "latte-cup": [
+      "house-espresso-blend",
+      "guatemala-antigua",
+      "serving-pitcher"
+    ],
+    "pour-over-dripper": [
+      "ethiopia-yirgacheffe",
+      "kenya-nyeri",
+      "serving-pitcher"
+    ],
+    "side-plate": ["everyday-mug", "latte-cup", "small-vase"],
+    "small-vase": ["serving-pitcher", "side-plate", "everyday-mug"],
+    "serving-pitcher": [
+      "latte-cup",
+      "pour-over-dripper",
+      "house-espresso-blend"
+    ]
+  }
 }

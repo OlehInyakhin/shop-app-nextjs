@@ -1,3 +1,5 @@
+import type { FormEvent } from "react";
+
 /**
  * Open/close helpers of the cart drawer (hydrogen-cart-drawer skill). The
  * native <dialog> owns its open state; nothing is mirrored in React.
@@ -20,6 +22,13 @@ export function openCartDrawer() {
 
 export function closeCartDrawer() {
   getCartDrawer()?.close();
+}
+
+/** A submit can unmount the focused button: keep focus inside the cart. */
+export function keepFocusInCart(event: FormEvent<HTMLFormElement>) {
+  event.currentTarget
+    .closest<HTMLElement>("[data-cart-region]")
+    ?.focus({ preventScroll: true });
 }
 
 /** Lets any code open the drawer with `window.Shopify.actions.openCart()`. */

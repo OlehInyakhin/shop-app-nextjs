@@ -4,6 +4,8 @@ import type { ComponentProps } from "react";
 
 import { CartErrorBanner } from "@/components/cart/cart-errors";
 import { CartLines } from "@/components/cart/cart-lines";
+import { CartRewards } from "@/components/cart/cart-rewards";
+import { CartSuggestions } from "@/components/cart/cart-suggestions";
 import { CartSummary } from "@/components/cart/cart-summary";
 import { CartProvider, useCart } from "@/lib/cart";
 
@@ -35,7 +37,11 @@ function CartPageContents() {
         <CartLines />
       ) : (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
-          <CartLines />
+          <div className="flex min-w-0 flex-col gap-3">
+            <CartRewards />
+            <CartLines />
+            <CartSuggestions />
+          </div>
           <section
             aria-label="Order summary"
             className="bg-secondary/60 rounded-card h-fit p-6 lg:sticky lg:top-28"

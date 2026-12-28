@@ -3,9 +3,9 @@
 //   node scripts/seed/seed.mjs [step...]
 //
 // Steps: definitions, glazes, products, stock, collections, menus, content,
-// reviews (default: all, in that order). Products and content entries are upserted by
+// reviews, pairs, rewards (default: all, in that order). Products and content entries are upserted by
 // handle, so a rerun updates them in place; collections are recreated, so
-// rerun menus and content after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
+// rerun menus, content and rewards after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
 // itself, "a:" entries are files in ./assets, uploaded through staged uploads.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -375,6 +375,14 @@ async function seedProducts(only) {
     // Set separately: productSet treats its metafields list as the full set and
     // trips over shopify.color-pattern, which the Glaze option owns.
     const metafields = metafieldInputs(p.metafields);
+    // Keeps free gifts out of storefront search and sitemaps.
+    if (p.kind === "gift")
+      metafields.push({
+        namespace: "seo",
+        key: "hidden",
+        type: "number_integer",
+        value: "1",
+      });
     if (metafields.length) {
       admin(METAFIELDS_SET, {
         metafields: metafields.map((m) => ({ ...m, ownerId: id })),
@@ -1135,6 +1143,181 @@ function seedReviews(only) {
   }
 }
 
+// ---------------------------------------------------------------------- pairs
+// Complementary products of Search & Discovery: "Pairs well with" on the
+// product page and suggestions in the cart. Editable in that app afterwards.
+
+function productIds() {
+  return Object.fromEntries(
+    admin(PRODUCTS_BY_HANDLE, { query: "" }).products.nodes.map((n) => [
+      n.handle,
+      n.id,
+    ]),
+  );
+}
+
+function seedPairs() {
+  const ids = productIds();
+  admin(METAFIELDS_SET, {
+    metafields: Object.entries(catalog.pairs).map(([handle, pairs]) => ({
+      ownerId: ids[handle],
+      namespace: "shopify--discovery--product_recommendation",
+      key: "complementary_products",
+      type: "list.product_reference",
+      value: JSON.stringify(pairs.map((pair) => ids[pair])),
+    })),
+  });
+  log(`pairs for ${Object.keys(catalog.pairs).length} products`);
+}
+
+// -------------------------------------------------------------------- rewards
+// Cart value rewards: `cart_reward` metaobjects drive the progress bar and the
+// gift line; an automatic Buy X Get Y discount per gift makes it free. The
+// free shipping reward only describes the rate set in Settings > Shipping.
+
+const REWARD_DEFINITION = {
+  type: "cart_reward",
+  name: "Cart reward",
+  displayNameKey: "title",
+  fields: [
+    {
+      key: "title",
+      name: "Title (as in: You are $5 away from ...)",
+      type: "single_line_text_field",
+      required: true,
+    },
+    {
+      key: "threshold",
+      name: "Cart value, USD",
+      type: "number_decimal",
+      required: true,
+    },
+    {
+      key: "gift",
+      name: "Gift product (empty: free shipping)",
+      type: "product_reference",
+    },
+  ],
+};
+
+const AUTOMATIC_DISCOUNTS = `#graphql
+  query AutomaticDiscounts {
+    discountNodes(first: 100, query: "method:automatic") {
+      nodes {
+        id
+        discount { ... on DiscountAutomaticBxgy { title } }
+      }
+    }
+  }
+`;
+
+const BXGY_CREATE = `#graphql
+  mutation BxgyCreate($input: DiscountAutomaticBxgyInput!) {
+    discountAutomaticBxgyCreate(automaticBxgyDiscount: $input) {
+      automaticDiscountNode { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const BXGY_UPDATE = `#graphql
+  mutation BxgyUpdate($id: ID!, $input: DiscountAutomaticBxgyInput!) {
+    discountAutomaticBxgyUpdate(id: $id, automaticBxgyDiscount: $input) {
+      automaticDiscountNode { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+function seedRewards() {
+  const def = REWARD_DEFINITION;
+  const existing = admin(DEFINITION_BY_TYPE, { type: def.type });
+  if (!existing.metaobjectDefinitionByType)
+    admin(DEFINITION_CREATE, {
+      definition: {
+        type: def.type,
+        name: def.name,
+        displayNameKey: def.displayNameKey,
+        access: { storefront: "PUBLIC_READ" },
+        fieldDefinitions: def.fields.map((f) => ({
+          ...fieldInput(f),
+          type: f.type,
+        })),
+      },
+    });
+
+  const ids = productIds();
+  const paid = admin(COLLECTION_BY_HANDLE, { handle: "all" });
+  const paidCollection = paid.collectionByHandle?.id;
+  if (!paidCollection) throw new Error("Collection all missing");
+  const discounts = Object.fromEntries(
+    admin(AUTOMATIC_DISCOUNTS).discountNodes.nodes.map((n) => [
+      n.discount.title,
+      n.id,
+    ]),
+  );
+
+  for (const reward of catalog.rewards) {
+    const giftId = reward.gift && ids[reward.gift];
+    if (reward.gift && !giftId) throw new Error(`Gift ${reward.gift} missing`);
+    admin(ENTRY_UPSERT, {
+      handle: { type: def.type, handle: reward.handle },
+      metaobject: {
+        fields: [
+          { key: "title", value: reward.title },
+          { key: "threshold", value: reward.threshold },
+          ...(giftId ? [{ key: "gift", value: giftId }] : []),
+        ],
+      },
+    });
+    log(`reward ${reward.handle}`);
+    if (!giftId) continue;
+
+    const title = `Free gift over $${Number(reward.threshold)}`;
+    const id = discounts[title];
+    const shared = {
+      title,
+      usesPerOrderLimit: "1",
+      combinesWith: {
+        productDiscounts: true,
+        orderDiscounts: true,
+        shippingDiscounts: true,
+      },
+    };
+    // On update the collection and the gift are already set.
+    if (id) {
+      admin(BXGY_UPDATE, {
+        id,
+        input: {
+          ...shared,
+          customerBuys: {
+            value: { amount: reward.threshold },
+            items: { collections: { add: [paidCollection] } },
+          },
+        },
+      });
+    } else {
+      admin(BXGY_CREATE, {
+        input: {
+          ...shared,
+          startsAt: new Date().toISOString(),
+          customerBuys: {
+            value: { amount: reward.threshold },
+            items: { collections: { add: [paidCollection] } },
+          },
+          customerGets: {
+            value: {
+              discountOnQuantity: { quantity: "1", effect: { percentage: 1 } },
+            },
+            items: { products: { productsToAdd: [giftId] } },
+          },
+        },
+      });
+    }
+    log(`discount "${title}" ${id ? "updated" : "created"}`);
+  }
+}
+
 // ----------------------------------------------------------------------- main
 
 const STEPS = [
@@ -1146,6 +1329,8 @@ const STEPS = [
   "menus",
   "content",
   "reviews",
+  "pairs",
+  "rewards",
 ];
 const args = process.argv.slice(2);
 const steps = args.filter((a) => STEPS.includes(a));
@@ -1159,7 +1344,9 @@ for (const step of steps.length ? steps : STEPS) {
   if (step === "stock") seedStock(productFilter);
   if (step === "collections") await seedCollections();
   if (step === "menus") seedMenus();
-  if (step === "content") seedContent();
+  if (step === "content") await seedContent();
   if (step === "reviews") seedReviews(productFilter);
+  if (step === "pairs") seedPairs();
+  if (step === "rewards") seedRewards();
 }
 log("done");

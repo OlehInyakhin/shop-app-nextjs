@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 
 import { CartErrorBanner } from "@/components/cart/cart-errors";
 import { CartLines } from "@/components/cart/cart-lines";
+import { CartRewards } from "@/components/cart/cart-rewards";
+import { CartSuggestions } from "@/components/cart/cart-suggestions";
 import { CartSummary } from "@/components/cart/cart-summary";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
@@ -46,9 +48,11 @@ export function CartDrawer() {
             </Button>
           </div>
           <CartErrorBanner />
+          <CartRewards />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
           <CartLines />
+          <CartSuggestions />
         </div>
         {isEmpty ? null : (
           <div className="border-border border-t px-6 py-5">
