@@ -5,9 +5,11 @@ import { FaqSection } from "@/components/home/faq-section";
 import { FeaturesSection } from "@/components/home/features-section";
 import { HeroSection } from "@/components/home/hero-section";
 import { LooksSection } from "@/components/home/looks-section";
+import { MarqueeSection } from "@/components/home/marquee-section";
 import { ProductsSection } from "@/components/home/products-section";
 import { PromoSection } from "@/components/home/promo-section";
 import { StoriesSection } from "@/components/home/stories-section";
+import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { getLandingPage, type LandingSection } from "@/lib/catalog/content";
 import { site } from "@/lib/site";
 
@@ -27,6 +29,7 @@ export default async function Home() {
           primary={section.id === primaryHero}
         />
       ))}
+      <RecentlyViewed className="container-page" />
     </div>
   );
 }
@@ -47,6 +50,8 @@ function Section({
       return <CollectionsSection {...section} />;
     case "products":
       return <ProductsSection {...section} />;
+    case "marquee":
+      return <MarqueeSection {...section} />;
     case "looks":
       return <LooksSection {...section} />;
     case "promo":

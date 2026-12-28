@@ -47,6 +47,45 @@ test("video story plays, moves on and links to the product @mobile", async ({
   await expect(player).toBeHidden();
 });
 
+test("moving line pauses and stands still with reduced motion", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const line = page.getByRole("region", { name: "Good to know" });
+  await expect(line.getByRole("listitem")).toHaveCount(5);
+  const track = line.locator("div").first();
+  await expect(track).toHaveCSS("animation-name", "none");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(track).toHaveCSS("animation-name", "marquee");
+  await expect(track).toHaveCSS("animation-play-state", "running");
+  await line.getByRole("button", { name: "Pause moving text" }).click();
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect(track).toHaveCSS("animation-play-state", "paused");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
+});
+
+test("recently viewed products, newest first @mobile", async ({ page }) => {
+  const recent = page.getByRole("region", { name: "Recently viewed" });
+  const titles = recent.getByRole("heading", { level: 3 });
+
+  await page.goto("/products/small-vase");
+  // Written after hydration: do not leave the page before that.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("recently-viewed")))
+    .toBe("small-vase");
+  await page.goto("/products/latte-cup");
+  await expect(titles).toHaveText([/Small Vase/]);
+  await page.goto("/products/everyday-mug");
+  await expect(titles).toHaveText([/Latte Cup/, /Small Vase/]);
+  await page.goto("/");
+  await expect(titles).toHaveText([/Everyday Mug/, /Latte Cup/, /Small Vase/]);
+});
+
 test("a look point opens the shown variant and adds it @mobile", async ({
   page,
 }) => {

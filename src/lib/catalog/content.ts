@@ -270,6 +270,12 @@ function text(
   return fields.find((field) => field.key === key)?.value?.trim() || null;
 }
 
+/** A `list.single_line_text_field` value, without repeats. */
+function textList(raw: Parameters<typeof text>[0], key: string) {
+  const value = text(raw, key);
+  return value ? [...new Set(JSON.parse(value) as string[])] : [];
+}
+
 function referenceOf<T>(
   field: { reference?: T | null } | null | undefined,
 ): T | null {
@@ -449,6 +455,13 @@ async function toSection(raw: MetaobjectSection) {
         products: collection.products.nodes,
       };
     }
+    case "section_marquee":
+      return {
+        type: "marquee" as const,
+        id: raw.id,
+        heading,
+        messages: textList(raw, "messages"),
+      };
     case "section_looks":
       return {
         type: "looks" as const,

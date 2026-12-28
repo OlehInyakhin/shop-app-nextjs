@@ -9,6 +9,7 @@ import { ProductPairs } from "@/components/product/product-pairs";
 import { ProductPreview } from "@/components/product/product-preview";
 import { ProductReviews } from "@/components/product/product-reviews";
 import { ProductSpecs } from "@/components/product/product-specs";
+import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getProduct,
@@ -102,6 +103,10 @@ async function ProductContent({
         <ProductPairs handle={product.handle} />
       </Suspense>
       <ProductReviews product={product} />
+      <RecentlyViewed
+        currentHandle={product.handle}
+        className="mt-16 lg:mt-24"
+      />
     </>
   );
 }

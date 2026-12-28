@@ -429,6 +429,25 @@
       ]
     },
     {
+      "type": "section_marquee",
+      "name": "Section: moving line",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Name (read by screen readers)",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "messages",
+          "name": "Messages",
+          "type": "list.single_line_text_field",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "landing_page",
       "name": "Landing page",
       "displayNameKey": "title",
@@ -452,7 +471,8 @@
               "section_faq",
               "section_stories",
               "section_looks",
-              "section_promo"
+              "section_promo",
+              "section_marquee"
             ]
           }
         }
@@ -507,6 +527,20 @@
                     }
                   }
                 }
+              ]
+            }
+          },
+          {
+            "type": "section_marquee",
+            "handle": "home-marquee",
+            "fields": {
+              "heading": "Good to know",
+              "messages": [
+                "Roasted every Monday",
+                "Free US shipping over $70",
+                "A free gift from $40",
+                "Glazed by hand in small batches",
+                "Ships within two working days"
               ]
             }
           },
