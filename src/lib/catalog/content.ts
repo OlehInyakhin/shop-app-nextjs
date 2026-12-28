@@ -10,6 +10,7 @@ import {
   IMAGE_FRAGMENT,
   PRODUCT_CARD_FRAGMENT,
 } from "@/lib/catalog/fragments";
+import { loadQuizCoffees } from "@/lib/catalog/quiz";
 import { promoDeadline, type PromoSchedule } from "@/lib/countdown";
 import { site } from "@/lib/site";
 import { staticStorefrontClient } from "@/lib/storefront-static";
@@ -470,6 +471,17 @@ async function toSection(raw: MetaobjectSection) {
         subheading,
         looks: await loadLooks(raw.id),
       };
+    case "section_quiz": {
+      const collection = referenceOf(raw.collection);
+      if (!collection || !("handle" in collection)) return null;
+      return {
+        type: "quiz" as const,
+        id: raw.id,
+        heading,
+        subheading,
+        coffees: await loadQuizCoffees(collection.handle),
+      };
+    }
     case "section_promo": {
       const schedule = toSchedule(raw);
       // Runs inside "use cache": a promo that starts shows up within an hour,

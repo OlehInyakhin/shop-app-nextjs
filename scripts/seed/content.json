@@ -448,6 +448,30 @@
       ]
     },
     {
+      "type": "section_quiz",
+      "name": "Section: coffee quiz",
+      "displayNameKey": "heading",
+      "fields": [
+        {
+          "key": "heading",
+          "name": "Heading",
+          "type": "single_line_text_field",
+          "required": true
+        },
+        {
+          "key": "subheading",
+          "name": "Subheading",
+          "type": "multi_line_text_field"
+        },
+        {
+          "key": "collection",
+          "name": "Coffees to choose from",
+          "type": "collection_reference",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "landing_page",
       "name": "Landing page",
       "displayNameKey": "title",
@@ -472,7 +496,8 @@
               "section_stories",
               "section_looks",
               "section_promo",
-              "section_marquee"
+              "section_marquee",
+              "section_quiz"
             ]
           }
         }
@@ -575,6 +600,15 @@
               "subheading": "What our regulars come back for.",
               "collection": "bestsellers",
               "cta_label": "Shop bestsellers"
+            }
+          },
+          {
+            "type": "section_quiz",
+            "handle": "home-quiz",
+            "fields": {
+              "heading": "Find your coffee",
+              "subheading": "Three quick questions, and we pick the bags that suit your taste and your brewer.",
+              "collection": "coffee"
             }
           },
           {

@@ -40,6 +40,7 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
   - `/cart` is the only page that works without JS. It uses `instant = false` and awaits the cart. Do not add a root `loading.tsx`: its Suspense boundary hides the page until JS runs.
 
 - Promo timer (`section_promo`, `src/lib/countdown.ts`): modes `dates` and `daily`. The browser counts and hides the banner; the server drops a promo that is not running when the page cache refreshes. The discount code is separate and must have the same dates (`npm run seed -- content promo`).
+- Coffee quiz (`section_quiz`, `src/lib/coffee-quiz.ts`): ranks by `custom.roast_level` and the tags `espresso` / `filter`, and picks the variant by the `Grind` value; the tag `decaf` keeps a coffee out of the ranking. A new coffee needs these to show up.
 
 ## Caching rules
 

@@ -8,6 +8,7 @@ import { LooksSection } from "@/components/home/looks-section";
 import { MarqueeSection } from "@/components/home/marquee-section";
 import { ProductsSection } from "@/components/home/products-section";
 import { PromoSection } from "@/components/home/promo-section";
+import { QuizSection } from "@/components/home/quiz-section";
 import { StoriesSection } from "@/components/home/stories-section";
 import { RecentlyViewed } from "@/components/product/recently-viewed";
 import { getLandingPage, type LandingSection } from "@/lib/catalog/content";
@@ -56,6 +57,8 @@ function Section({
       return <LooksSection {...section} />;
     case "promo":
       return <PromoSection {...section} />;
+    case "quiz":
+      return <QuizSection {...section} />;
     case "features":
       return <FeaturesSection {...section} />;
     case "faq":
