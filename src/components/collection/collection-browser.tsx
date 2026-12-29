@@ -21,6 +21,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import {
+  CollectionViewTracker,
+  SearchViewTracker,
+} from "@/components/analytics/view-trackers";
+import {
   FilterGroup,
   requestFormSubmit,
   type Filter,
@@ -29,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toHydrogenFilterInput } from "@/lib/filter-shapes";
 import { formatPrice } from "@/lib/money";
+import { searchTerm } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
 const FILTERS_ID = "collection-filters";
@@ -101,8 +106,19 @@ export function CollectionBrowser(props: CollectionBrowserProps) {
       }}
     >
       <BrowseForm {...props} />
+      <BrowseTracker {...props} />
     </CollectionProvider>
   );
+}
+
+function BrowseTracker(props: CollectionBrowserProps) {
+  if (props.mode === "collection")
+    return <CollectionViewTracker id={props.id} handle={props.handle} />;
+  // The term of the loaded results, not of the URL, which can be ahead.
+  const term = searchTerm(props.dataSearch);
+  return term && props.totalCount !== undefined ? (
+    <SearchViewTracker term={term} totalCount={props.totalCount} />
+  ) : null;
 }
 
 // With JS, filter changes keep the default sort out of the URL: a disabled

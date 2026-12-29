@@ -34,20 +34,11 @@ const PAGE_HANDLES_QUERY = gql(`
   }
 `);
 
-/**
- * Pages Shopify creates for its own theme scripts. The opt-out form does not
- * work without them, and a page without the form would mislead: it stays a
- * 404 until the consent work (dev-plan.md, phase 6).
- */
-const THEME_ONLY_PAGES = new Set(["data-sharing-opt-out"]);
-
 /** Admin → Content → Pages. `null` when the page is missing or unpublished. */
 export async function getPage(handle: string) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content);
-
-  if (THEME_ONLY_PAGES.has(handle)) return null;
 
   const { data, errors } = await staticStorefrontClient.graphql(PAGE_QUERY, {
     variables: { handle },
@@ -70,7 +61,5 @@ export async function getPageHandles(first = 20) {
   );
   assertNoGraphQLErrors("PageHandles", errors);
 
-  return (data?.pages.nodes ?? [])
-    .map((page) => page.handle)
-    .filter((handle) => !THEME_ONLY_PAGES.has(handle));
+  return data?.pages.nodes.map((page) => page.handle) ?? [];
 }

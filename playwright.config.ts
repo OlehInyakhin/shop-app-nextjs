@@ -16,6 +16,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     // The installed Chrome, so no browser download is needed.
     channel: "chrome",
+    // Parallel headless Chrome windows sharing the GPU can stop drawing frames.
+    launchOptions: { args: ["--disable-gpu"] },
     trace: "retain-on-failure",
     // Parallel headless Chrome can stall the drawer's exit transition.
     contextOptions: { reducedMotion: "reduce" },

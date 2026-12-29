@@ -13,9 +13,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getSearchPage, searchTerm } from "@/lib/catalog/search";
+import { getSearchPage } from "@/lib/catalog/search";
 import { routeTemplates } from "@/lib/route-templates";
-import { toURLSearchParams } from "@/lib/search-params";
+import { searchTerm, toURLSearchParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { CartTracker } from "@/components/analytics/analytics-tracker";
 import { CartGiftSync } from "@/components/cart/cart-gift-sync";
 import { CartRewardsProvider } from "@/components/cart/cart-rewards-provider";
 import { CartProvider } from "@/lib/cart";
@@ -24,6 +25,7 @@ export function CartProviders({
       <CartProvider>
         {children}
         <CartGiftSync />
+        <CartTracker />
       </CartProvider>
     </CartRewardsProvider>
   );

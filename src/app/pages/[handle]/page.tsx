@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { DataOptOut } from "@/components/analytics/data-opt-out";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RichText } from "@/components/shared/rich-text";
 import { TextPage, TextPageSkeleton } from "@/components/shared/text-page";
 import { buttonVariants } from "@/components/ui/button";
 import { getPage, getPageHandles } from "@/lib/catalog/pages";
 import { routeTemplates } from "@/lib/route-templates";
+import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export async function generateStaticParams() {
@@ -66,6 +68,7 @@ async function PageContent({
           </Link>
         </EmptyState>
       )}
+      {handle === site.privacyChoicesPage ? <DataOptOut /> : null}
     </TextPage>
   );
 }

@@ -1,3 +1,5 @@
+const MAX_TERM_LENGTH = 100;
+
 /** Next.js `searchParams` object → URLSearchParams, keeping repeated keys. */
 export function toURLSearchParams(
   input: Record<string, string | string[] | undefined>,
@@ -11,4 +13,12 @@ export function toURLSearchParams(
     }
   }
   return params;
+}
+
+/** The `q` param as the shopper meant it. */
+export function searchTerm(search: string) {
+  return (new URLSearchParams(search).get("q") ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, MAX_TERM_LENGTH);
 }

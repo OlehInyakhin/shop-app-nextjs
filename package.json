@@ -18,6 +18,8 @@
   "dependencies": {
     "@base-ui/react": "^1.7.0",
     "@shopify/hydrogen": "2026.10.5",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",

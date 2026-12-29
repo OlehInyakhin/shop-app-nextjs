@@ -24,6 +24,20 @@ export function closeCartDrawer() {
   getCartDrawer()?.close();
 }
 
+export function isCartDrawerOpen() {
+  return getCartDrawer()?.open ?? false;
+}
+
+/**
+ * A native listener: React does not attach `onToggle` to a <dialog> that it
+ * hydrates (React 19.3), so the prop would never fire.
+ */
+export function onCartDrawerToggle(listener: () => void) {
+  const drawer = getCartDrawer();
+  drawer?.addEventListener("toggle", listener);
+  return () => drawer?.removeEventListener("toggle", listener);
+}
+
 /** A submit can unmount the focused button: keep focus inside the cart. */
 export function keepFocusInCart(event: FormEvent<HTMLFormElement>) {
   event.currentTarget

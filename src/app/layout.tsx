@@ -1,11 +1,18 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { PageViewTracker } from "@/components/analytics/analytics-tracker";
+import { ShopScripts } from "@/components/analytics/shop-scripts";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { CartProviders } from "@/components/providers/cart-providers";
 import { getCartRewards } from "@/lib/catalog/rewards";
+import { getShopIdentity } from "@/lib/env";
 import { manrope } from "@/lib/fonts";
+import { i18n } from "@/lib/i18n";
 import { site } from "@/lib/site";
 
 import "./globals.css";
@@ -26,13 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${manrope.variable} h-full antialiased`}>
       <head>
-        {/* Shopify Standard Actions: the cart store sends cart changes through
-            it. ShopifyScripts (analytics, phase 6) will include it. */}
-        <script
-          type="module"
-          src="https://cdn.shopify.com/storefront/standard-actions.js"
-          async
-        />
+        <ShopScripts shop={getShopIdentity()} i18n={i18n.defaultLocale} />
       </head>
       <body className="flex min-h-full flex-col">
         <a
@@ -49,6 +50,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <CartDrawer />
         </CartProviders>
+        <Suspense fallback={null}>
+          <PageViewTracker />
+        </Suspense>
+        {/* Cookieless; their scripts exist only on Vercel deployments. */}
+        {process.env.VERCEL ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
       </body>
     </html>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useReducer, useRef } from "react";
 
 import { useCartRewards } from "@/components/cart/cart-rewards-provider";
+import { useCartSettled } from "@/hooks/use-cart-settled";
 import { useCart } from "@/lib/cart";
 import { nextGiftChange } from "@/lib/cart-rewards";
 
@@ -18,15 +19,8 @@ export function CartGiftSync() {
   const rewards = useCartRewards();
   const lines = useCart((state) => state.data.lines.nodes);
   // Only a settled cart: otherwise the rule would react to its own change.
-  const settled = useCart(
-    (state) =>
-      !!state.data.id &&
-      !state.loading &&
-      !state.revalidating &&
-      !state.pending.cost &&
-      state.pending.lines.size === 0 &&
-      state.pending.discountCodes.size === 0,
-  );
+  const hasCart = useCart((state) => !!state.data.id);
+  const settled = useCartSettled() && hasCart;
   const [check, recheck] = useReducer((count: number) => count + 1, 0);
   const busy = useRef(false);
   const attempts = useRef(new Set<string>());

@@ -4,6 +4,7 @@ import { ProductView } from "@shopify/hydrogen/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { ProductViewTracker } from "@/components/analytics/view-trackers";
 import { AddToCart } from "@/components/product/add-to-cart";
 import { ProductProvider, useProduct } from "@/components/product/product-form";
 import { ProductGallery } from "@/components/product/product-gallery";
@@ -42,6 +43,7 @@ export function ProductDetails({
       product={product}
       className={productLayoutClass}
     >
+      <ProductViewTracker product={product} />
       <ProductProvider
         product={product}
         onSelect={(result) => {

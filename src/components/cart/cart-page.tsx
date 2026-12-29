@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from "react";
 
+import { CartViewTracker } from "@/components/analytics/cart-view-tracker";
 import { CartErrorBanner } from "@/components/cart/cart-errors";
 import { CartLines } from "@/components/cart/cart-lines";
 import { CartRewards } from "@/components/cart/cart-rewards";
@@ -19,7 +20,13 @@ type CartInitialData = ComponentProps<typeof CartProvider>["initialData"];
 export function CartPage({ initialData }: { initialData: CartInitialData }) {
   const sharedLoading = useCart((state) => state.loading);
 
-  if (!sharedLoading) return <CartPageContents />;
+  if (!sharedLoading)
+    return (
+      <>
+        <CartViewTracker />
+        <CartPageContents />
+      </>
+    );
   return (
     <CartProvider initialData={initialData}>
       <CartPageContents />

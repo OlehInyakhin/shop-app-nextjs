@@ -34,11 +34,7 @@ test("content page renders, unknown ones are not found", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Contact" }),
   ).toBeVisible();
 
-  for (const path of [
-    "/pages/no-such-page",
-    "/pages/data-sharing-opt-out",
-    "/policies/no-such-policy",
-  ]) {
+  for (const path of ["/pages/no-such-page", "/policies/no-such-policy"]) {
     await page.goto(path);
     await expect(
       page.getByRole("heading", { level: 1, name: "Page not found" }),

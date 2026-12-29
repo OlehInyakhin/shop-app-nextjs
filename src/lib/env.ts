@@ -9,6 +9,16 @@ function requireEnv(name: string, value: string | undefined): string {
   return value;
 }
 
+/** Public shop identity for Shopify's browser scripts. */
+export function getShopIdentity() {
+  return {
+    shopId: requireEnv("SHOP_ID", process.env.SHOP_ID),
+    myshopifyDomain: getStorefrontEnv().storeDomain,
+    // Only the Hydrogen channel has a storefront ID; the field is required.
+    storefrontId: "0",
+  };
+}
+
 export function getStorefrontEnv() {
   return {
     storeDomain: requireEnv(

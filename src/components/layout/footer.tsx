@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/layout/logo";
 import { MenuAnchor } from "@/components/layout/menu-anchor";
 import { getMenu, type NavLink } from "@/lib/catalog/menus";
+import { getPage } from "@/lib/catalog/pages";
 import { getPolicyLinks } from "@/lib/catalog/policies";
 import { routeTemplates } from "@/lib/route-templates";
 import { site } from "@/lib/site";
@@ -47,12 +48,26 @@ function FooterNav({
 }
 
 export async function Footer() {
-  const [shopLinks, helpLinks, policies, year] = await Promise.all([
-    getMenu(site.menus.footer),
-    getMenu(site.menus.footerHelp),
-    getPolicyLinks(),
-    getCurrentYear(),
-  ]);
+  const [shopLinks, helpLinks, policies, privacyChoices, year] =
+    await Promise.all([
+      getMenu(site.menus.footer),
+      getMenu(site.menus.footerHelp),
+      getPolicyLinks(),
+      getPage(site.privacyChoicesPage),
+      getCurrentYear(),
+    ]);
+  const legalLinks = policies.map(({ handle, title }) => ({
+    href: getStandardRoute(routeTemplates, "policy", { policyHandle: handle }),
+    title,
+  }));
+  if (privacyChoices) {
+    legalLinks.push({
+      href: getStandardRoute(routeTemplates, "page", {
+        pageHandle: privacyChoices.handle,
+      }),
+      title: privacyChoices.title,
+    });
+  }
 
   return (
     <footer className="bg-espresso text-cream rounded-t-sheet mt-16 lg:mt-24">
@@ -81,15 +96,13 @@ export async function Footer() {
           <p>
             © {year} {site.name}
           </p>
-          {policies.length ? (
+          {legalLinks.length ? (
             <nav aria-label="Policies">
               <ul className="flex flex-wrap gap-x-5 gap-y-2">
-                {policies.map(({ handle, title }) => (
-                  <li key={handle}>
+                {legalLinks.map(({ href, title }) => (
+                  <li key={href}>
                     <Link
-                      href={getStandardRoute(routeTemplates, "policy", {
-                        policyHandle: handle,
-                      })}
+                      href={href}
                       className="underline-offset-4 hover:underline"
                     >
                       {title}

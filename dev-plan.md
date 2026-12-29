@@ -223,11 +223,14 @@ e2e/                           # Playwright
 
 ### Фаза 6. Аналітика і згода (≈0.5 дня)
 
-- [ ] `ShopifyScripts` з хуком навігації (замінить окремий `standard-actions.js` у layout)
-- [ ] Сторінка `data-sharing-opt-out` (на неї посилається Privacy Policy): зараз навмисно 404, бо форма потребує скриптів Shopify
-- [ ] 🆕 Банер згоди: `consent.mode: "default-banner"` (Каліфорнія, частина Канади)
-- [ ] Події: `page_viewed`, `product_viewed`, `product_added_to_cart`, `checkout_started`
-- [ ] Vercel Analytics / Speed Insights
+- [x] `ShopifyScripts` з навігацією через роутер (замінив окремий `standard-actions.js`)
+- [x] Сторінка `data-sharing-opt-out`: власна кнопка відмови, посилання «Your Privacy Choices» у футері
+- [x] 🆕 Банер згоди: код готовий (`consent.mode: "default-banner"`)
+- [ ] Увімкнути банер в адмінці (Settings > Customer privacy; зараз вимкнений) і перевірити його на сайті. Після цього додати у футер кнопку зміни вибору (`window.privacyBanner.showPreferences()`)
+- [x] Події: перегляд сторінки, товару, колекції, пошуку й кошика, зміни кошика. `checkout_started` сайт не надсилає: checkout працює на боці Shopify
+- [ ] Після деплою перевірити, що події доходять в аналітику Shopify (з `localhost` їх блокує CORS)
+- [x] Vercel Analytics / Speed Insights у коді (лише на Vercel)
+- [ ] Увімкнути Web Analytics і Speed Insights у панелі Vercel
 
 ### Фаза 7. SEO і помилки (≈1 день)
 

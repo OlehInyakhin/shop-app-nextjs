@@ -9,9 +9,8 @@ import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
 import { PRODUCT_CARD_FRAGMENT } from "@/lib/catalog/fragments";
 import { toStorefrontFilters } from "@/lib/filter-shapes";
 import { GIFT_PRODUCT_TYPE, isGift } from "@/lib/gifts";
+import { searchTerm } from "@/lib/search-params";
 import { staticStorefrontClient } from "@/lib/storefront-static";
-
-const MAX_TERM_LENGTH = 100;
 
 const SEARCH_QUERY = gql(
   `
@@ -79,14 +78,6 @@ const SEARCH_QUERY = gql(
 `,
   [PRODUCT_CARD_FRAGMENT],
 );
-
-/** The `q` param as the shopper meant it. */
-export function searchTerm(search: string) {
-  return (new URLSearchParams(search).get("q") ?? "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .slice(0, MAX_TERM_LENGTH);
-}
 
 /** One page of product search results for a URL search string. */
 export async function getSearchPage(search: string) {

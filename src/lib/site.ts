@@ -11,6 +11,11 @@ export const site = {
     footer: "footer",
     footerHelp: "footer-help",
   },
+  /**
+   * "Your Privacy Choices", created by Shopify. Its form needs a theme script,
+   * so the app adds its own control (`DataOptOut`).
+   */
+  privacyChoicesPage: "data-sharing-opt-out",
   /** Handles of `landing_page` metaobjects (scripts/seed/content.json). */
   landingPages: {
     home: "home",

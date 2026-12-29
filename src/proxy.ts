@@ -38,8 +38,9 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // robots.txt and sitemap.xml must stay publicly cacheable, so the proxy
-  // (which marks responses personalized) skips them.
+  // (which marks responses personalized) skips them. `_vercel` serves Vercel's
+  // analytics.
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|favicon.ico|robots.txt|sitemap.xml).*)",
+    "/((?!_vercel|_next/static|_next/image|_next/data|favicon.ico|robots.txt|sitemap.xml).*)",
   ],
 };

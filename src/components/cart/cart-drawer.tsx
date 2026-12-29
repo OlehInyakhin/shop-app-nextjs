@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 
+import { CartDrawerViewTracker } from "@/components/analytics/cart-view-tracker";
 import { CartErrorBanner } from "@/components/cart/cart-errors";
 import { CartLines } from "@/components/cart/cart-lines";
 import { CartRewards } from "@/components/cart/cart-rewards";
@@ -32,6 +33,7 @@ export function CartDrawer() {
         tabIndex={-1}
         className="flex h-full flex-col outline-none"
       >
+        <CartDrawerViewTracker />
         <div className="flex flex-col gap-3 px-6 pt-5 pb-3">
           <div className="flex items-center justify-between gap-4">
             <h2 id={TITLE_ID} className="text-2xl font-extrabold">
