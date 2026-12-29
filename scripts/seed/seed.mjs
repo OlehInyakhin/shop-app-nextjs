@@ -2,7 +2,7 @@
 //
 //   node scripts/seed/seed.mjs [step...]
 //
-// Steps: definitions, glazes, products, stock, collections, menus, content,
+// Steps: definitions, glazes, products, stock, collections, pages, menus, content,
 // reviews, pairs, rewards, promo (default: all, in that order). Products and content entries are upserted by
 // handle, so a rerun updates them in place; collections are recreated, so
 // rerun menus, content and rewards after collections. Images: "u:" entries are Unsplash CDN photos Shopify downloads
@@ -16,6 +16,7 @@ import { admin, log } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const catalog = JSON.parse(readFileSync(join(here, "catalog.json"), "utf8"));
+const pages = JSON.parse(readFileSync(join(here, "pages.json"), "utf8"));
 
 const PRODUCT_TYPES = { coffee: "Coffee", ceramic: "Ceramics", gift: "Gift" };
 const COFFEE_CATEGORY = "fb-1-3";
@@ -601,6 +602,44 @@ async function seedCollections() {
   }
 }
 
+// ---------------------------------------------------------------------- pages
+
+const PAGES = `#graphql
+  query Pages { pages(first: 100) { nodes { id handle } } }
+`;
+
+const PAGE_CREATE = `#graphql
+  mutation PageCreate($page: PageCreateInput!) {
+    pageCreate(page: $page) {
+      page { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const PAGE_UPDATE = `#graphql
+  mutation PageUpdate($id: ID!, $page: PageUpdateInput!) {
+    pageUpdate(id: $id, page: $page) {
+      page { id }
+      userErrors { field message code }
+    }
+  }
+`;
+
+const pageIds = () =>
+  Object.fromEntries(admin(PAGES).pages.nodes.map((p) => [p.handle, p.id]));
+
+function seedPages() {
+  const ids = pageIds();
+  for (const { handle, title, body } of pages) {
+    const page = { handle, title, body: body.join("\n"), isPublished: true };
+    const id = ids[handle];
+    if (id) admin(PAGE_UPDATE, { id, page });
+    else admin(PAGE_CREATE, { page });
+    log(`page ${handle} ${id ? "updated" : "created"}`);
+  }
+}
+
 // ---------------------------------------------------------------------- menus
 
 const MENUS = `#graphql
@@ -616,7 +655,17 @@ const MENU_UPDATE = `#graphql
   }
 `;
 
+const MENU_CREATE = `#graphql
+  mutation MenuCreate($title: String!, $handle: String!, $items: [MenuItemCreateInput!]!) {
+    menuCreate(title: $title, handle: $handle, items: $items) {
+      menu { id handle }
+      userErrors { field message code }
+    }
+  }
+`;
+
 function seedMenus() {
+  const pagesByHandle = pageIds();
   const menus = Object.fromEntries(
     admin(MENUS).menus.nodes.map((m) => [m.handle, m.id]),
   );
@@ -627,7 +676,6 @@ function seedMenus() {
     }).collectionByHandle?.id);
 
   for (const menu of catalog.menus) {
-    if (!menus[menu.handle]) throw new Error(`Menu ${menu.handle} not found`);
     const items = menu.items.map((item) => {
       const out = { title: item.title, type: item.type, tags: [], items: [] };
       if (item.collection) {
@@ -637,14 +685,17 @@ function seedMenus() {
             `Menu ${menu.handle}: collection ${item.collection} missing`,
           );
       }
+      if (item.page) {
+        out.resourceId = pagesByHandle[item.page];
+        if (!out.resourceId)
+          throw new Error(`Menu ${menu.handle}: page ${item.page} missing`);
+      }
       return out;
     });
-    admin(MENU_UPDATE, {
-      id: menus[menu.handle],
-      title: menu.title,
-      handle: menu.handle,
-      items,
-    });
+    const input = { title: menu.title, handle: menu.handle, items };
+    const id = menus[menu.handle];
+    if (id) admin(MENU_UPDATE, { id, ...input });
+    else admin(MENU_CREATE, input);
     log(`menu ${menu.handle}`);
   }
 }
@@ -1411,6 +1462,7 @@ const STEPS = [
   "products",
   "stock",
   "collections",
+  "pages",
   "menus",
   "content",
   "reviews",
@@ -1429,6 +1481,7 @@ for (const step of steps.length ? steps : STEPS) {
   if (step === "products") await seedProducts(productFilter);
   if (step === "stock") seedStock(productFilter);
   if (step === "collections") await seedCollections();
+  if (step === "pages") seedPages();
   if (step === "menus") seedMenus();
   if (step === "content") await seedContent();
   if (step === "reviews") seedReviews(productFilter);

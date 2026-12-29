@@ -9,6 +9,7 @@ export const site = {
   menus: {
     main: "main-menu",
     footer: "footer",
+    footerHelp: "footer-help",
   },
   /** Handles of `landing_page` metaobjects (scripts/seed/content.json). */
   landingPages: {

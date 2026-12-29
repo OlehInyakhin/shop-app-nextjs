@@ -783,6 +783,31 @@
         {
           "title": "Shop all",
           "type": "CATALOG"
+        },
+        {
+          "title": "All collections",
+          "type": "COLLECTIONS"
+        }
+      ]
+    },
+    {
+      "handle": "footer-help",
+      "title": "Footer help menu",
+      "items": [
+        {
+          "title": "About us",
+          "type": "PAGE",
+          "page": "about"
+        },
+        {
+          "title": "Shipping",
+          "type": "PAGE",
+          "page": "shipping"
+        },
+        {
+          "title": "Contact",
+          "type": "PAGE",
+          "page": "contact"
         }
       ]
     }

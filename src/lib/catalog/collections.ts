@@ -6,7 +6,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { canonicalBrowseEntries, pageVariables } from "@/lib/catalog/browse";
 import { assertNoGraphQLErrors } from "@/lib/catalog/errors";
-import { IMAGE_FRAGMENT, PRODUCT_CARD_FRAGMENT } from "@/lib/catalog/fragments";
+import {
+  COLLECTION_CARD_FRAGMENT,
+  IMAGE_FRAGMENT,
+  PRODUCT_CARD_FRAGMENT,
+} from "@/lib/catalog/fragments";
 import { toStorefrontFilters } from "@/lib/filter-shapes";
 import { staticStorefrontClient } from "@/lib/storefront-static";
 
@@ -93,6 +97,25 @@ const COLLECTION_HANDLES_QUERY = gql(`
   }
 `);
 
+const COLLECTIONS_QUERY = gql(
+  `
+  query Collections($country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    collections(first: 100, sortKey: TITLE) {
+      nodes {
+        ...CollectionCard
+        products(first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+    }
+  }
+`,
+  [COLLECTION_CARD_FRAGMENT],
+);
+
 /**
  * One page of a collection for the given URL search string (filters, sort
  * and the `after` / `before` cursors, as hydrogen-collection-browser reads
@@ -148,6 +171,24 @@ async function loadCollectionPage(handle: string, search: string) {
 export type CollectionPageData = NonNullable<
   Awaited<ReturnType<typeof getCollectionPage>>
 >;
+
+/**
+ * Collections for the `/collections` page. Empty ones are skipped, and so is
+ * `all`: the page links to it separately.
+ */
+export async function getCollections() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.collections, cacheTags.products);
+
+  const { data, errors } =
+    await staticStorefrontClient.graphql(COLLECTIONS_QUERY);
+  assertNoGraphQLErrors("Collections", errors);
+
+  return (data?.collections.nodes ?? []).filter(
+    ({ handle, products }) => handle !== "all" && products.nodes.length > 0,
+  );
+}
 
 /** Handles prerendered at build time; the rest render on first request. */
 export async function getCollectionHandles(first = 10) {

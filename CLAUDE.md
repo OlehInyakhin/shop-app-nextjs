@@ -30,6 +30,7 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 - UI: Tailwind v4 (tokens in `src/app/globals.css` `@theme`), shadcn/ui style `base-nova` on Base UI (`npx shadcn add <component>`), `lucide-react` icons. Images via `next/image` with a custom loader (`src/lib/shopify-image-loader.ts`): Shopify's CDN resizes with `width=`, the Next.js optimizer is not used.
 - Carousels: Embla through `useCarousel` (`src/hooks/use-carousel.ts`; handles reduced motion). Destructure its result: the React hooks lint rejects `carousel.index` next to `carousel.ref`. No Swiper.
 - Product gallery: `product-gallery-layout.tsx` holds the markup shared by the static preview and the interactive gallery (tiles from `lg`, swipe row below, selected variant's photo first). Clicks open `product-lightbox.tsx`.
+- Pages and policies: `/pages/[handle]` (`src/lib/catalog/pages.ts`), `/policies/[handle]` (`src/lib/catalog/policies.ts`). Their HTML goes through `toRichText` (drops scripts, localizes store links) and `<RichText>`. The footer lists filled-in policies by itself; its Help column is the menu `footer-help`, hidden while missing. `data-sharing-opt-out` is a 404 on purpose until phase 6: its form needs Shopify's theme scripts.
 - Search: `/search` reuses `CollectionBrowser` (`mode="search"`), suggestions come from `/api/predictive-search`. Gifts are dropped in code (`src/lib/gifts.ts`): never add `NOT tag:gift` to a `search` term, it makes Shopify match the whole catalog.
 - Cart: Hydrogen cart handlers + `CartProvider`, cart ID in a cookie. No zustand, no client-side persistence of cart data.
   - Drawer (`src/components/cart/cart-drawer.tsx`, native `<dialog>`) is rendered once in the layout; open it with `openCartDrawer()` from `src/lib/cart-drawer.ts`. `/cart` is its fallback and shares the same line items and summary.
@@ -46,7 +47,7 @@ Roadmap, decisions and open questions: `dev-plan.md` (Ukrainian). Read it before
 ## Caching rules
 
 - Catalog reads (products, collections, menus): `"use cache"` + `cacheLife(...)` + `cacheTag(...)`, using the static `private_no_buyer_context` client. Never call `headers()`, `cookies()` or read `searchParams` inside them.
-- Tags: `product:{handle}` (that product page only), `products` (lists that contain products: collections, home, handles), `collections`, `collection:{handle}`, `menus`, `content` (metaobject pages). A product webhook revalidates both `product:{handle}` and `products`.
+- Tags: `product:{handle}` (that product page only), `products` (lists that contain products: collections, home, handles), `collections`, `collection:{handle}`, `menus`, `content` (metaobjects, pages, policies). A product webhook revalidates both `product:{handle}` and `products`.
 - Cart and customer data: request-scoped client, never cached.
 - Invalidation: `revalidateTag(tag, "max")` from the webhook route. The one-argument `revalidateTag(tag)` is deprecated. `updateTag` only in Server Actions. No route segment `revalidate` exports.
 - Pass search params into `use cache` functions as a string or plain values, not `URLSearchParams`, and only the ones that change the query: `canonicalSearch` (collections) and `matchProductOptions` (products) drop `utm_*` and unknown options. Never put a raw URL search string into a cache key.

@@ -191,9 +191,11 @@ e2e/                           # Playwright
 
 Меню Shopify вже вміє посилатися на ці роути, а вони віддають 404.
 
-- [ ] `/policies/[handle]` + посилання у footer
-- [ ] `/pages/[handle]` (About, Contact, Shipping)
-- [ ] `/collections` — список колекцій
+- [x] `/policies/[handle]` + посилання у footer (лише заповнені політики)
+- [ ] Заповнити в адмінці Shipping, Refund і Terms (Settings > Policies): зараз є лише Privacy
+- [x] `/pages/[handle]`
+- [x] About, Contact, Shipping і меню `footer-help` записані в стор (`npm run seed -- pages menus`). **Email на Contact — заглушка, перед запуском замінити**
+- [x] `/collections` — список колекцій (без порожніх і без `all`)
 - [x] `/search` на наявному collection browser + іконка в header; товари з тегом `gift` виключити
 - [x] Підказки в пошуку (`hydrogen-predictive-search`; з «Після MVP»)
 
@@ -212,7 +214,8 @@ e2e/                           # Playwright
 - [x] Нещодавно переглянуті: до 4 товарів унизу PDP і головної; у `localStorage` лише handles, дані свіжі з `/api/product-cards`
 - [x] Квіз «Знайди свою каву» (`section_quiz`): смак → спосіб заварювання → млинок → до 3 сортів з потрібним помелом
 - [x] Дата доставки на PDP: метаобʼєкт `delivery_settings` (час прийому, робочі дні, свята, терміни). **Терміни демонстраційні — перед запуском замінити справжніми; свята заповнені на 2027 рік**
-- [ ] Таблиця порівняння сортів
+- [ ] Відкладено 2026-12-29: таблиця порівняння сортів на головній (3-4 сорти, задані в адмінці)
+- [ ] Відкладено 2026-12-29: порівняння товарів, які покупець сам позначив на картках
 - [ ] Знижка за кількість: автоматична знижка в Shopify + блок на PDP
 - [ ] Кроки «Як заварити» на PDP
 
@@ -221,6 +224,7 @@ e2e/                           # Playwright
 ### Фаза 6. Аналітика і згода (≈0.5 дня)
 
 - [ ] `ShopifyScripts` з хуком навігації (замінить окремий `standard-actions.js` у layout)
+- [ ] Сторінка `data-sharing-opt-out` (на неї посилається Privacy Policy): зараз навмисно 404, бо форма потребує скриптів Shopify
 - [ ] 🆕 Банер згоди: `consent.mode: "default-banner"` (Каліфорнія, частина Канади)
 - [ ] Події: `page_viewed`, `product_viewed`, `product_added_to_cart`, `checkout_started`
 - [ ] Vercel Analytics / Speed Insights
@@ -242,7 +246,7 @@ e2e/                           # Playwright
   - `products/*` → `product:{handle}` + `products` (також `create`: скидає закешований 404)
   - `collections/*` → `collection:{handle}` + `collections`; `metaobjects/*` → `content`
 - [ ] 🆕 Залишки: `inventory_levels/update` не містить handle товару. Спершу перевірити, чи достатньо `products/update`
-- [ ] 🆕 Меню не мають окремого webhook у плані: оновлюються за `cacheLife`; за потреби — захищений ручний endpoint
+- [ ] 🆕 Меню, сторінки й політики не мають окремого webhook у плані: оновлюються за `cacheLife`; за потреби — захищений ручний endpoint
 - [ ] 🆕 Рішення щодо `"use cache: remote"` для фільтрів і варіантів. На serverless звичайний `use cache` між запитами зазвичай не зберігається. Remote платний, тож спершу заміряти на preview
 - [x] Vercel project + env Production: https://shop-app-nextjs-two.vercel.app/
 - [ ] Env для Preview: перевірити
@@ -285,7 +289,7 @@ e2e/                           # Playwright
 | Статичний каркас + стрімінг                    | так                    | ✅ (PDP виправлено 27.12) |
 | Робота без JS                                  | вимога skills Hydrogen | ⚠️ лише `/cart`           |
 | Інвалідація через webhooks                     | так                    | ❌ фаза 8                 |
-| Пошук, сторінки, політики                      | так                    | ❌ фаза 5.5               |
+| Пошук, сторінки, політики                      | так                    | ✅ (тексти — фаза 5.5)    |
 | JSON-LD, sitemap                               | так                    | ❌ фаза 7                 |
 | UCP (`/.well-known/ucp`)                       | так                    | ✅ віддає 200             |
 | `/llms.txt`, Markdown для агентів              | так                    | після MVP                 |

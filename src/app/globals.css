@@ -102,6 +102,52 @@
   @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10;
 }
 
+/* Merchant HTML from the Shopify admin (pages, policies). */
+@utility rich-text {
+  @apply text-muted-foreground overflow-x-auto text-base leading-7 wrap-break-word;
+
+  & :where(p, ul, ol, table, blockquote) {
+    @apply my-4;
+  }
+  & :where(h2, h3, h4) {
+    @apply text-foreground mt-10 mb-3 font-bold;
+  }
+  & :where(h2) {
+    @apply text-2xl;
+  }
+  & :where(h3, h4) {
+    @apply text-lg;
+  }
+  & :where(strong) {
+    @apply text-foreground;
+  }
+  & :where(a) {
+    @apply text-foreground underline underline-offset-4;
+  }
+  & :where(ul) {
+    @apply list-disc pl-5;
+  }
+  & :where(ol) {
+    @apply list-decimal pl-5;
+  }
+  & :where(li) {
+    @apply my-2;
+  }
+  & :where(img) {
+    @apply rounded-card h-auto max-w-full;
+  }
+  & :where(table) {
+    @apply w-full text-left;
+  }
+  & :where(th, td) {
+    @apply border-b py-2 pr-4 align-top;
+  }
+  & > :first-child,
+  & > :first-child > :first-child {
+    @apply mt-0;
+  }
+}
+
 /* Cart drawer shell (hydrogen-cart-drawer skill): slides in from the right. */
 dialog#cart-drawer {
   position: fixed;

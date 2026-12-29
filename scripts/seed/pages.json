@@ -1,0 +1,35 @@
+[
+  {
+    "handle": "about",
+    "title": "About us",
+    "body": [
+      "<p>Kiln &amp; Bean makes two things for slow mornings: specialty coffee and the stoneware to drink it from.</p>",
+      "<h2>The coffee</h2>",
+      "<p>We roast single origins and blends in small batches every Monday. Each bag shows its roast date, and coffee tastes best 7 to 30 days after roasting.</p>",
+      "<h2>The stoneware</h2>",
+      "<p>Our mugs, cups and brewing pieces are glazed by hand in small runs, so no two are exactly alike.</p>",
+      "<p><a href=\"/collections\">Browse all collections</a></p>"
+    ]
+  },
+  {
+    "handle": "shipping",
+    "title": "Shipping",
+    "body": [
+      "<p>We ship to the United States and Canada.</p>",
+      "<h2>US rates</h2>",
+      "<table><thead><tr><th>Method</th><th>Price</th><th>In transit</th></tr></thead><tbody><tr><td>Standard</td><td>$8, free on orders over $70</td><td>3 to 5 working days</td></tr><tr><td>Express</td><td>$15</td><td>1 to 2 working days</td></tr></tbody></table>",
+      "<p>Rates for Canada are shown at checkout.</p>",
+      "<h2>When your order leaves</h2>",
+      "<p>Orders placed by 2 PM Eastern Time on a working day ship within 1 to 2 working days. Later orders start the next working day. Each product page shows the estimated delivery dates.</p>"
+    ]
+  },
+  {
+    "handle": "contact",
+    "title": "Contact",
+    "body": [
+      "<p>Questions about an order, a coffee or a mug? Write to us and we will help.</p>",
+      "<p>Email: <a href=\"mailto:hello@kilnandbean.example\">hello@kilnandbean.example</a></p>",
+      "<p>Please include your order number if you have one. For delivery times and rates, see <a href=\"/pages/shipping\">Shipping</a>.</p>"
+    ]
+  }
+]
